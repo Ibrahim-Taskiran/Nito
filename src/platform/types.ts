@@ -46,6 +46,10 @@ export interface Platform {
   listFolder(path: string, recursive: boolean): Promise<SourceFile[]>;
   /** Downloads a picture from a web link (size-limited, checked to be an image). Throws a message for the user. */
   fetchImage(url: string): Promise<Uint8Array>;
-  /** Saves an export (text, or bytes such as a PDF). Tauri: storage `exports/<name>`, returns the full path. Web: downloads it, returns null. */
+  /**
+   * Saves an export (text, or bytes such as a PDF). Desktop: a save dialog lets the user pick the place; returns the
+   * full path, or null when cancelled. Phones: storage `exports/<name>`, returns that path. Web: downloads it,
+   * returns "İndirilenler".
+   */
   saveExport(name: string, data: string | Uint8Array): Promise<string | null>;
 }

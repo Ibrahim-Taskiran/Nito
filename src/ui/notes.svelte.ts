@@ -103,7 +103,7 @@ export class Notes {
   async exportNote(n: Note): Promise<void> {
     try {
       const path = await this.lib.platform.saveExport(exportFileName(n.title), n.body);
-      this.message = path ? `Kaydedildi: ${path}` : "Markdown dosyası indirildi.";
+      this.message = path ? `Kaydedildi: ${path}` : null;
     } catch (e) {
       this.message = `Dışa aktarılamadı: ${e instanceof Error ? e.message : String(e)}`;
     }

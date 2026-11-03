@@ -124,6 +124,30 @@ fn storage_remove(state: State<AppState>, rel: String) -> Result<(), String> {
     }
 }
 
+/// Writes an export (the raw request body) to a path the user picked in the save dialog.
+/// The path comes percent-encoded in `x-path` (headers are ASCII only). Only export file types are allowed.
+#[tauri::command]
+fn export_write(request: Request) -> Result<(), String> {
+    let raw = request
+        .headers()
+        .get("x-path")
+        .and_then(|v| v.to_str().ok())
+        .ok_or("Missing x-path header")?;
+    let path = percent_encoding::percent_decode_str(raw)
+        .decode_utf8()
+        .map_err(|e| e.to_string())?
+        .into_owned();
+    let path = Path::new(&path);
+    let ext = path.extension().and_then(|e| e.to_str()).unwrap_or("").to_ascii_lowercase();
+    if !path.is_absolute() || !matches!(ext.as_str(), "md" | "pdf" | "txt") {
+        return Err("Bu dosya türü dışa aktarılamaz.".into());
+    }
+    let InvokeBody::Raw(bytes) = request.body() else {
+        return Err("Expected a raw body".into());
+    };
+    fs::write(path, bytes).map_err(|e| format!("Dosya yazılamadı: {e}"))
+}
+
 #[tauri::command]
 fn list_pdfs(paths: Vec<String>, recursive: bool) -> Result<Vec<files::PdfEntry>, String> {
     Ok(files::collect_pdfs(&paths, recursive))
@@ -175,6 +199,7 @@ pub fn run() {
         storage_remove,
         backup_to,
         restore_from,
+        export_write,
         list_pdfs,
         transcribe::whisper_status,
         transcribe::whisper_setup,
@@ -199,6 +224,7 @@ pub fn run() {
         storage_remove,
         backup_to,
         restore_from,
+        export_write,
         list_pdfs
     ]);
     builder

@@ -3,8 +3,8 @@
   import { onMount, tick } from "svelte";
   import type { Hit } from "../../core/ai/bm25";
   import { BUILTIN_MODELS, formatGb, modelName, type BuiltinModel } from "../../core/ai/builtin";
-  import { cleanAnswer, emphasis, parseCitations } from "../../core/ai/prompts";
-  import Button from "../components/Button.svelte";
+    import Button from "../components/Button.svelte";
+  import AiAnswer from "./AiAnswer.svelte";
   import AiCardsPanel from "./AiCardsPanel.svelte";
   import { Ai } from "../ai.svelte";
   import type { Library } from "../library.svelte";
@@ -57,16 +57,6 @@
     missingRec = (await ai.playTranscript(at, hits)) ? null : label;
   }
 </script>
-
-{#snippet answer(text: string, oncite: (page: number, title?: string) => void, onplay?: (at: number, label: string) => void)}
-  {#each parseCitations(cleanAnswer(text)) as seg, i (i)}
-    {#if "at" in seg}
-      {#if onplay}<button class="cite" title="Kaydı buradan dinle" onclick={() => onplay(seg.at, seg.label)}>[{seg.label}]</button>{:else}[{seg.label}]{/if}
-    {:else if "page" in seg}
-      <button class="cite" title="Sayfayı aç" onclick={() => oncite(seg.page, seg.title)}>[{seg.label}]</button>
-    {:else}{#each emphasis(seg.text) as r, j (j)}{#if r.strong}<strong>{r.text}</strong>{:else}{r.text}{/if}{/each}{/if}
-  {/each}
-{/snippet}
 
 {#snippet progressRow()}
   <div class="progress" role="status" aria-live="polite">
@@ -225,7 +215,7 @@
           </div>
           {#if ai.busy === "summary" && ai.phase}<p class="phase">{ai.phase}</p>{/if}
           {#if ai.summary}
-            <div class="text">{@render answer(ai.summary, (p) => ai.openSummaryPage(p))}</div>
+            <div class="text"><AiAnswer text={ai.summary} oncite={(p) => ai.openSummaryPage(p)} /></div>
           {/if}
           {#if ai.summarySaved}<p class="saved">Notlara kaydedildi.</p>{/if}
         {:else}
@@ -239,7 +229,7 @@
           {#each ai.turns as t, i (i)}
             <div class="turn {t.role}">
               {#if t.role === "assistant"}
-                {#if t.content}{@render answer(t.content, (p, title) => cite(p, t.hits, title), (at, label) => play(at, label, t.hits))}{:else}<span class="phase">{ai.phase || "…"}</span>{/if}
+                {#if t.content}<AiAnswer text={t.content} oncite={(p, title) => cite(p, t.hits, title)} onplay={(at, label) => play(at, label, t.hits)} />{:else}<span class="phase">{ai.phase || "…"}</span>{/if}
                 {#if t.hits?.length && t.content}
                   <details class="sources"><summary>Kaynaklar ({t.hits.length})</summary>
                     <ul>{#each t.hits as h, j (j)}<li>{h.chunk.title}{h.chunk.page != null ? `, s. ${h.chunk.page}` : ""}</li>{/each}</ul>
@@ -305,11 +295,6 @@
   .turn.user { align-self: flex-end; background: var(--accent-strong); color: var(--on-accent); max-width: 85%; border-bottom-right-radius: 4px; }
   .turn.assistant { border-bottom-left-radius: 4px; }
   .turn.assistant { background: var(--surface-2); }
-  .cite {
-    border: 0; background: transparent; color: var(--accent); cursor: pointer; padding: 0 2px; font: inherit; font-weight: 600;
-    min-height: 0;
-  }
-  .cite:hover { text-decoration: underline; }
   .sources { margin-top: 8px; color: var(--text-2); font-size: 13px; white-space: normal; }
   .sources summary { cursor: pointer; min-height: 28px; }
   .sources ul { margin: 4px 0 0; padding-left: 18px; }

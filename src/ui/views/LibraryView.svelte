@@ -1,6 +1,11 @@
-<script lang="ts">
-  import { ArrowUpDown, ChevronDown, FolderPlus, GraduationCap, LayoutGrid, List } from "@lucide/svelte";
+<script module lang="ts">
   import { SvelteSet } from "svelte/reactivity";
+  /** Course folders the user opened; all start closed. Module level, so they stay open after a trip to the reader. */
+  const openFolders = new SvelteSet<string>();
+</script>
+
+<script lang="ts">
+  import { ArrowUpDown, ChevronDown, Folder, FolderOpen, FolderPlus, GraduationCap, LayoutGrid, List } from "@lucide/svelte";
   import { SORT_NAMES, type SortKey } from "../../core/library/browse";
   import type { Document, LibraryFilter } from "../../core/types";
   import { groupByWeek, type WeekGroup } from "../../core/week";
@@ -19,10 +24,17 @@
   let dialog = $state<{ kind: DocAction; doc: Document } | null>(null);
   const folded = new SvelteSet<string>();
 
-  const groups = $derived<WeekGroup<Document>[]>(
-    lib.sort === "week" ? groupByWeek(lib.visible) : [{ week: null, label: "", items: lib.visible }],
-  );
+  const groupsOf = (items: Document[]): WeekGroup<Document>[] =>
+    lib.sort === "week" ? groupByWeek(items) : [{ week: null, label: "", items }];
   const courseFilter = $derived(lib.filter.kind === "course" ? lib.filter.courseId : null);
+  /** Without a course filter the documents sit in one folder per course (plus "Derssiz belgeler"). */
+  const folders = $derived.by(() => {
+    if (courseFilter !== null || !lib.courses.length) return null;
+    const list = lib.courses.map((c) => ({ key: String(c.id), name: c.name, items: lib.visible.filter((d) => d.courseId === c.id) }));
+    list.push({ key: "none", name: "Derssiz belgeler", items: lib.visible.filter((d) => d.courseId == null) });
+    return list.filter((f) => f.items.length);
+  });
+  const toggleFolder = (key: string) => (openFolders.has(key) ? openFolders.delete(key) : openFolders.add(key));
   const title = $derived(lib.courses.find((c) => c.id === courseFilter)?.name ?? "Kütüphane");
   const onmenu = (doc: Document, x: number, y: number) => (menu = { doc, x, y });
   const pages = (items: Document[]) => items.reduce((s, d) => s + (d.pageCount ?? 0), 0);
@@ -31,8 +43,36 @@
     { f: { kind: "unread" }, name: "Okunmamış", n: () => lib.counts.unread },
     { f: { kind: "favorites" }, name: "Favoriler", n: () => lib.counts.favorites },
   ];
-  const fold = (label: string) => (folded.has(label) ? folded.delete(label) : folded.add(label));
+  const fold = (key: string) => (folded.has(key) ? folded.delete(key) : folded.add(key));
 </script>
+
+{#snippet docs(items: Document[], scope: string)}
+  {#each groupsOf(items) as g (g.label)}
+    {@const key = `${scope}:${g.label}`}
+    {@const open = !folded.has(key)}
+    <section class="group">
+      {#if g.label}
+        <div class="whead">
+          <span class="n-dot" aria-hidden="true"></span>
+          <h3>{g.label}</h3>
+          <span class="n-badge">{g.items.length} belge{#if pages(g.items)} · {pages(g.items)} sayfa{/if}</span>
+          <button class="fold" aria-expanded={open} onclick={() => fold(key)}>
+            {open ? "Daralt" : "Genişlet"}<ChevronDown size={16} aria-hidden="true" />
+          </button>
+        </div>
+      {/if}
+      {#if open}
+        {#if lib.view === "list"}
+          <DocumentList {lib} items={g.items} {onmenu} />
+        {:else}
+          <div class="grid">
+            {#each g.items as d (d.id)}<DocCard {lib} doc={d} {onmenu} />{/each}
+          </div>
+        {/if}
+      {/if}
+    </section>
+  {/each}
+{/snippet}
 
 <main class="center">
   <header class="head">
@@ -82,30 +122,22 @@
         {/if}
       </div>
     {:else}
-      {#each groups as g (g.label)}
-        {@const open = !folded.has(g.label)}
-        <section class="group">
-          {#if g.label}
-            <div class="whead">
-              <span class="n-dot" aria-hidden="true"></span>
-              <h3>{g.label}</h3>
-              <span class="n-badge">{g.items.length} belge{#if pages(g.items)} · {pages(g.items)} sayfa{/if}</span>
-              <button class="fold" aria-expanded={open} onclick={() => fold(g.label)}>
-                {open ? "Daralt" : "Genişlet"}<ChevronDown size={16} aria-hidden="true" />
-              </button>
-            </div>
-          {/if}
-          {#if open}
-            {#if lib.view === "list"}
-              <DocumentList {lib} items={g.items} {onmenu} />
-            {:else}
-              <div class="grid">
-                {#each g.items as d (d.id)}<DocCard {lib} doc={d} {onmenu} />{/each}
-              </div>
-            {/if}
-          {/if}
-        </section>
-      {/each}
+      {#if folders}
+        {#each folders as f (f.key)}
+          {@const open = openFolders.has(f.key) || !!lib.query}
+          <section class="folder" class:open>
+            <button class="fhead" aria-expanded={open} onclick={() => toggleFolder(f.key)}>
+              <span class="ficon" aria-hidden="true">{#if open}<FolderOpen size={20} />{:else}<Folder size={20} />{/if}</span>
+              <span class="fname">{f.name}</span>
+              <span class="n-badge">{f.items.length} belge{#if pages(f.items)} · {pages(f.items)} sayfa{/if}</span>
+              <ChevronDown size={18} aria-hidden="true" />
+            </button>
+            {#if open}<div class="fbody">{@render docs(f.items, f.key)}</div>{/if}
+          </section>
+        {/each}
+      {:else}
+        {@render docs(lib.visible, "")}
+      {/if}
       {#if shell.due}
         <section class="review">
           <span class="n-icon-tile big"><GraduationCap size={26} /></span>
@@ -165,6 +197,19 @@
   }
   .fold:hover { background: var(--surface-2); color: var(--text); }
   .fold[aria-expanded="false"] :global(svg) { transform: rotate(-90deg); }
+  .folder { border: 1px solid var(--border); border-radius: var(--radius-lg); background: var(--surface); box-shadow: var(--shadow-1); }
+  .folder + .folder { margin-top: 10px; }
+  .folder:first-child { margin-top: 12px; }
+  .fhead {
+    width: 100%; min-height: 56px; display: flex; align-items: center; gap: 12px; padding: 8px 16px; border: 0; border-radius: inherit;
+    background: transparent; color: var(--text); cursor: pointer; text-align: left; font: inherit;
+  }
+  .fhead:hover { background: var(--surface-2); }
+  .fhead > :global(svg) { color: var(--text-2); transition: transform 0.15s; }
+  .fhead[aria-expanded="false"] > :global(svg) { transform: rotate(-90deg); }
+  .ficon { display: grid; place-items: center; width: 36px; height: 36px; border-radius: var(--radius-sm); background: var(--accent-soft); color: var(--accent-strong); flex: none; }
+  .fname { flex: 1; min-width: 0; font-size: 18px; font-weight: 700; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .fbody { padding: 0 16px 16px; border-top: 1px solid var(--border); }
   .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(230px, 1fr)); gap: 18px; }
   .group:first-child .grid:first-child { margin-top: 16px; }
   .review {

@@ -3,6 +3,7 @@
   import { renderMarkdown } from "../../core/notes/markdown";
   import type { Note, NoteKind } from "../../core/types";
   import Button from "../components/Button.svelte";
+  import Dialog from "../components/Dialog.svelte";
   import type { Library } from "../library.svelte";
   import { KIND_NAMES, NO_COURSE_NAME, notesFor, type CourseFilter } from "../notes.svelte";
   import { watcherFor } from "../watcher.svelte";
@@ -16,6 +17,8 @@
   const watcher = watcherFor(lib);
   let editing = $state(false);
   let watchOpen = $state(false);
+  /** Note waiting for the delete confirmation. */
+  let deleting = $state<Note | null>(null);
 
   const kinds: (NoteKind | "all")[] = ["all", "live", "digest", "free"];
   const n = $derived(notes.selected);
@@ -39,6 +42,12 @@
     editing = false;
     await notes.select(note.id);
     editing = notes.selected?.kind === "free" && !notes.selected.body;
+  }
+
+  async function confirmDelete() {
+    const d = deleting;
+    deleting = null;
+    if (d) await notes.remove(d.id);
   }
 
   async function newNote() {
@@ -126,9 +135,9 @@
             <div class="row">
               {#if n.kind === "free"}
                 <Button variant="ghost" onclick={() => (editing = !editing)}>{editing ? "Görüntüle" : "Düzenle"}</Button>
-                <Button variant="ghost" onclick={() => notes.remove(n.id)}>Sil</Button>
               {/if}
-              <Button onclick={() => notes.exportNote(n)}>Markdown olarak dışa aktar</Button>
+              <Button variant="ghost" onclick={() => (deleting = n)}>Sil</Button>
+              <Button onclick={() => notes.exportNote(n)}>Markdown olarak dışa aktar…</Button>
             </div>
           </header>
           {#if notes.message}<p class="status" role="status">{notes.message}</p>{/if}
@@ -150,6 +159,16 @@
     </section>
   </div>
 </main>
+
+{#if deleting}
+  <Dialog title="Notu sil">
+    <p>“{deleting?.title || "Adsız not"}” silinsin mi? Bu geri alınamaz.{#if deleting?.kind === "live" || deleting?.kind === "digest"} Vurgular yerinde kalır; not “güncelle” ile yeniden oluşturulabilir.{/if}</p>
+    {#snippet actions()}
+      <Button variant="ghost" onclick={() => (deleting = null)}>Vazgeç</Button>
+      <Button variant="danger" onclick={confirmDelete}>Sil</Button>
+    {/snippet}
+  </Dialog>
+{/if}
 
 {#if watchOpen}<WatchFolders {watcher} web={lib.platform.name === "web"} onclose={() => (watchOpen = false)} />{/if}
 

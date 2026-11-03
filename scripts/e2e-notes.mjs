@@ -121,6 +121,18 @@ await page.getByRole("navigation", { name: "Not listesi" }).getByRole("button", 
 await md.getByRole("heading", { name: "Sayfa 3" }).waitFor();
 await shot("live-dark");
 
+// Delete: every kind of note has "Sil", with a confirmation (here the live note)
+const list = page.getByRole("navigation", { name: "Not listesi" });
+const before = await list.getByRole("button").count();
+await page.getByRole("region", { name: "Not" }).getByRole("button", { name: "Sil", exact: true }).click();
+const ask = page.getByRole("dialog", { name: "Notu sil" });
+await ask.getByRole("button", { name: "Vazgeç" }).click();
+check((await list.getByRole("button").count()) === before, "cancel keeps the note");
+await page.getByRole("region", { name: "Not" }).getByRole("button", { name: "Sil", exact: true }).click();
+await ask.getByRole("button", { name: "Sil", exact: true }).click();
+await list.getByRole("button", { name: /Canlı not/ }).waitFor({ state: "detached" }).catch(() => fail("live note not deleted"));
+check((await list.getByRole("button").count()) === before - 1, "delete removes one note");
+
 console.log("live note ok | digest ok | back-link -> page 3 ok | free note ok | export", file.suggestedFilename(), "| watch ok");
 if (errors.length) fail("console errors");
 await browser.close();

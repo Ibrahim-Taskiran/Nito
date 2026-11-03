@@ -20,6 +20,7 @@ serde = { version = "1", features = ["derive"] }
 serde_json = "1"
 rusqlite = { version = "0.32", features = ["bundled", "backup"] }
 sha2 = "0.10"
+percent-encoding = "2"
 
 # Whisper setup/transcribe is desktop-only.
 [target.'cfg(not(any(target_os = "android", target_os = "ios")))'.dependencies]

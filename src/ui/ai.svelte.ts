@@ -9,7 +9,7 @@ import { chatPrompt, cleanAnswer, resolveCitation, resolveTranscript, summaryPro
 import { formatTimestamp } from "../core/recording";
 import { toRecording } from "../core/repo";
 import { StudyRepo } from "../core/study/studyRepo";
-import type { Document, Id } from "../core/types";
+import type { Document, Id, Note } from "../core/types";
 import type { AiHost, AiStatus } from "../platform/ai";
 import type { SetupProgress } from "../platform/transcriber";
 import type { Library } from "./library.svelte";
@@ -64,6 +64,9 @@ export class Ai {
   summary = $state("");
   summarySaved = $state(false);
   turns = $state<Turn[]>([]);
+  /** Chat about the PDF open in the reader (its own history, reset when another PDF asks). */
+  docTurns = $state<Turn[]>([]);
+  docChatId = $state<Id | null>(null);
   busy = $state<"summary" | "chat" | "cards" | null>(null);
   /** "Slayttan kart üret": document, page range and the drafts waiting for review. */
   cardsDocId = $state<Id | null>(null);
@@ -322,18 +325,20 @@ export class Ai {
   }
 
   /** Chunks of every document, highlight and note in the chosen course. */
-  private async corpus(): Promise<Bm25> {
+  private corpus(): Promise<Bm25> {
+    const ids = new Set(this.docs.map((d) => d.id));
+    return this.corpusOf(this.docs, (n) => this.courseId == null || n.courseId === this.courseId || (n.documentId != null && ids.has(n.documentId)));
+  }
+
+  private async corpusOf(list: Document[], keepNote: (n: Note) => boolean): Promise<Bm25> {
     const docs = await Promise.all(
-      this.docs.map(async (doc) => ({
+      list.map(async (doc) => ({
         doc,
         pages: await pageTexts(this.lib.platform, doc).catch(() => [] as string[]),
         annotations: await this.lib.repo.listAnnotations(doc.id),
       })),
     );
-    const ids = new Set(this.docs.map((d) => d.id));
-    const notes = (await this.lib.repo.listNotes()).filter(
-      (n) => this.courseId == null || n.courseId === this.courseId || (n.documentId != null && ids.has(n.documentId)),
-    );
+    const notes = (await this.lib.repo.listNotes()).filter(keepNote);
     const links = await this.lib.repo.db.all<{ id: number; transcript_note_id: number }>(
       "SELECT id, transcript_note_id FROM recording WHERE transcript_note_id IS NOT NULL AND file_path <> ''",
     );
@@ -342,15 +347,30 @@ export class Ai {
   }
 
   ask(question: string): Promise<void> {
+    return this.chat(this.turns, question, () => this.corpus());
+  }
+
+  /** Question about one PDF: only its pages, highlights and notes are searched. */
+  askDoc(doc: Document, question: string): Promise<void> {
+    if (this.docChatId !== doc.id) this.resetDocChat(doc.id);
+    return this.chat(this.docTurns, question, () => this.corpusOf([doc], (n) => n.documentId === doc.id));
+  }
+
+  resetDocChat(id: Id | null = this.docChatId): void {
+    this.docTurns = [];
+    this.docChatId = id;
+  }
+
+  private chat(turns: Turn[], question: string, corpus: () => Promise<Bm25>): Promise<void> {
     const q = question.trim();
     if (!q) return Promise.resolve();
     return this.run("chat", async (engine, signal) => {
-      const history: ChatMessage[] = this.turns.map(({ role, content }) => ({ role, content }));
-      this.turns.push({ role: "user", content: q });
+      const history: ChatMessage[] = turns.map(({ role, content }) => ({ role, content }));
+      turns.push({ role: "user", content: q });
       this.phase = "Kaynaklar taranıyor…";
-      const hits = (await this.corpus()).search(q, TOP_K);
-      this.turns.push({ role: "assistant", content: "", hits });
-      const turn = this.turns[this.turns.length - 1];
+      const hits = (await corpus()).search(q, TOP_K);
+      turns.push({ role: "assistant", content: "", hits });
+      const turn = turns[turns.length - 1];
       this.phase = "Yazıyor…";
       await engine.chat({
         messages: chatPrompt(q, hits, history),

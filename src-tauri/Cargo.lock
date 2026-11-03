@@ -1977,6 +1977,7 @@ name = "nito"
 version = "0.1.0"
 dependencies = [
  "native-tls",
+ "percent-encoding",
  "rusqlite",
  "serde",
  "serde_json",

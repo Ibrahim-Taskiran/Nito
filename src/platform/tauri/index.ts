@@ -1,8 +1,8 @@
 // Tauri platform: rusqlite, app storage and native dialogs through Rust commands (src-tauri/src).
 import { invoke } from "@tauri-apps/api/core";
-import { appDataDir, join } from "@tauri-apps/api/path";
+import { appDataDir, dirname, join } from "@tauri-apps/api/path";
 import { getCurrentWebview } from "@tauri-apps/api/webview";
-import { open } from "@tauri-apps/plugin-dialog";
+import { open, save } from "@tauri-apps/plugin-dialog";
 import type { Row, SqlDb } from "../../core/db/sql";
 import type { SourceFile } from "../../core/library/addDocuments";
 import { IMAGE_EXTENSIONS } from "../../core/pageImage";
@@ -11,6 +11,23 @@ import { tauriAi } from "./ai";
 import { tauriTranscriber } from "./transcriber";
 import { isMobileDevice } from "../device";
 import { fetchImageWith, userMessage } from "../fetchImage";
+
+/** Folder of the last export, so the save dialog opens there next time (per device). */
+const EXPORT_DIR = "nito.exportDir";
+function readExportDir(): string | null {
+  try {
+    return localStorage.getItem(EXPORT_DIR);
+  } catch {
+    return null;
+  }
+}
+function writeExportDir(dir: string): void {
+  try {
+    localStorage.setItem(EXPORT_DIR, dir);
+  } catch {
+    // Private mode or blocked storage: the dialog just opens in its default folder.
+  }
+}
 
 interface PdfEntry {
   path: string;
@@ -76,8 +93,22 @@ export function createTauriPlatform(): Platform {
       }
     },
     async saveExport(name, data) {
-      await storage.write(`exports/${name}`, typeof data === "string" ? new TextEncoder().encode(data) : data);
-      return join(await appDataDir(), "storage", "exports", name);
+      const bytes = typeof data === "string" ? new TextEncoder().encode(data) : data;
+      if (mobile) {
+        await storage.write(`exports/${name}`, bytes);
+        return join(await appDataDir(), "storage", "exports", name);
+      }
+      const ext = name.split(".").pop() ?? "md";
+      const last = readExportDir();
+      const path = await save({
+        title: "Dışa aktar",
+        defaultPath: last ? await join(last, name) : name,
+        filters: [{ name: ext === "pdf" ? "PDF" : "Markdown", extensions: [ext] }],
+      });
+      if (!path) return null;
+      await invoke("export_write", bytes, { headers: { "x-path": encodeURIComponent(path) } });
+      writeExportDir(await dirname(path));
+      return path;
     },
     pickers: {
       pickPdfs: async () => listPdfs(asList(await open({ multiple: true, filters: [{ name: "PDF", extensions: ["pdf"] }] })), false),

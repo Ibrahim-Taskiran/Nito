@@ -175,6 +175,32 @@ await page.screenshot({ path: "docs/screenshots/ai-settings-light.png" });
 await page.getByRole("button", { name: "Ayarları kapat" }).click();
 await page.getByRole("heading", { name: "Notlarla sohbet" }).waitFor();
 console.log("settings: Kaliteli downloaded and in use, Hızlı deleted");
+
+// ---- reader: ask about the open PDF from the toolbar; a citation scrolls this reader
+await page.getByRole("button", { name: "Kütüphane" }).first().click();
+await page.getByRole("button", { name: /Tasima/ }).first().click();
+await page.getByRole("button", { name: "Aç" }).click();
+await page.locator(".textLayer span").first().waitFor();
+await page.getByRole("button", { name: "Yapay zekâ" }).click();
+const pane = page.getByRole("complementary", { name: "Yapay zekâya sor" });
+await pane.waitFor();
+await pane.getByLabel("Soru").fill("UDP nasıl çalışır?");
+await pane.getByRole("button", { name: "Sor" }).click();
+await pane.locator(".turn.assistant").first().waitFor();
+await pane.getByRole("button", { name: "Sor" }).waitFor({ timeout: 120_000 }).catch(() => fail("reader AI: no answer in 120 s"));
+const rAnswer = (await pane.locator(".turn.assistant").first().innerText()).trim();
+if (!rAnswer || rAnswer === "…") await fail("reader AI: empty answer");
+await page.screenshot({ path: "docs/screenshots/reader-ai-light.png" });
+const rCites = pane.locator(".cite");
+if (!realUrl && (await rCites.count())) {
+  await rCites.last().click();
+  await page.waitForTimeout(500);
+  const shown = (await page.locator(".pages").textContent()).trim();
+  if (!shown.startsWith("2 /")) await fail(`reader AI: [s. 2] should scroll to page 2, shows ${shown}`);
+}
+if (!realUrl && !(await rCites.count())) await fail("reader AI: mocked answer should show [s. N] links");
+console.log("reader AI: toolbar pane answers about the open PDF, citation scrolls the reader");
+await page.getByRole("button", { name: "← Kütüphane" }).click();
 if (errors.length) await fail("console errors");
 
 /** A fresh page (own in-memory library) with one PDF, so the sidebar shows. */

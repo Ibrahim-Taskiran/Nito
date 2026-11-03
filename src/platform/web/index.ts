@@ -79,7 +79,7 @@ export async function createWebPlatform(): Promise<Platform> {
       const a = Object.assign(document.createElement("a"), { href: url, download: name });
       a.click();
       setTimeout(() => URL.revokeObjectURL(url), 1000);
-      return null;
+      return "İndirilenler";
     },
     async onDrop(cb) {
       const over = (e: DragEvent) => e.preventDefault();

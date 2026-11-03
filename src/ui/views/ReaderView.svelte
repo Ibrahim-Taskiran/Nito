@@ -38,7 +38,8 @@
   import SplitPicker from "./SplitPicker.svelte";
   import TapeLayer from "./TapeLayer.svelte";
   import NotebookPane from "./NotebookPane.svelte";
-  import { NotebookPen, Pencil } from "@lucide/svelte";
+  import { NotebookPen, Pencil, Sparkles } from "@lucide/svelte";
+  import ReaderAi from "./ReaderAi.svelte";
   import RenameDialog from "../components/RenameDialog.svelte";
 
   /** `compact`: one half of the split view; `onclose` replaces "back to library". */
@@ -62,6 +63,8 @@
   let picking = $state(false);
   /** Notebook ("Defter") beside the PDF. */
   let notebookOpen = $state(false);
+  /** "Yapay zekâya sor" pane (desktop only, where the platform has AI). */
+  let aiOpen = $state(false);
   /** Search bar (Ctrl+F or the toolbar button). */
   let searchOpen = $state(false);
   let searchInput = $state<HTMLInputElement>();
@@ -400,6 +403,10 @@
         <ToolButton label="Defter" title="PDF'in yanında defter aç" pressed={notebookOpen} onclick={() => (notebookOpen = !notebookOpen)}>
           <NotebookPen size={18} /></ToolButton>
       {/if}
+      {#if lib.platform.ai}
+        <ToolButton label="Yapay zekâ" title="Bu PDF hakkında yapay zekâya soru sor" pressed={aiOpen} onclick={() => (aiOpen = !aiOpen)}>
+          <Sparkles size={18} /></ToolButton>
+      {/if}
       </div>
     </div>
     <div class="row tools" role="toolbar" aria-label="Kalem araçları">
@@ -508,6 +515,7 @@
     {#if notebookOpen}<NotebookPane {reader} onclose={() => (notebookOpen = false)} />{/if}
     {#if showImportant}<ImportantPages {reader} {sizeOf} onjump={goTo} onclose={() => (showImportant = false)} />{/if}
     {#if showPanel}<AnnotationPanel {reader} onjump={goTo} />{/if}
+    {#if aiOpen}<ReaderAi {reader} onjump={goTo} onclose={() => (aiOpen = false)} />{/if}
   </div>
 </div>
 

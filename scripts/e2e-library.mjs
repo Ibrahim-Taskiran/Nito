@@ -81,6 +81,14 @@ await page.waitForTimeout(100);
 check((await cards.count()) === 1, "course chip filters to one card");
 await chips.getByRole("button", { name: "Tüm dersler" }).click();
 await page.waitForTimeout(100);
+// All courses: one closed folder per course, one below the other.
+const folder = (name) => page.locator(".fhead", { hasText: name });
+check((await folder("Ağlar").getAttribute("aria-expanded")) === "false", "course folder starts closed");
+check((await cards.count()) === 0, "closed folders hide the cards");
+await page.screenshot({ path: "docs/screenshots/library-folders-light.png" });
+await folder("Ağlar").click();
+await folder("Derssiz belgeler").click();
+await page.waitForTimeout(100);
 check((await cards.count()) === 5, "all courses again");
 
 // Delete via the ⋮ button with confirmation.

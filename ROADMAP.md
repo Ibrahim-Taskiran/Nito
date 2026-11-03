@@ -172,6 +172,12 @@ Four parallel worktree agents:
 - ✅ **Study time + transcription:** stopwatch time saved per PDF and shown in Çalışma Merkezi (migration 015); better Turkish Whisper output (model, beam search, prompt, VAD, hallucination filter).
 - ✅ **New look (owner design, Stitch export "Nito Study Canvas"):** slate-indigo palette, Manrope + Hanken Grotesk (bundled, OFL), light/dark, new sidebar and shell; Bugün, Kütüphane, Program, Notlar, Yapay zekâ redesigned; Çalışma Merkezi and Reader restyled after the Phase 3.8 merges. No fake UI for features that do not exist.
 
+### Phase 3.9: Reader AI, course folders, note delete, export place (owner request 2026-11-03) ✅
+- ✅ "Yapay zekâ" button in the reader toolbar (desktop): a side pane to ask about the open PDF only; [s. N] scrolls the reader.
+- ✅ Kütüphane: with "Tüm dersler", each course is a folder (closed at first), one below the other; search opens them all.
+- ✅ Notlar: every note kind can be deleted, with a confirmation.
+- ✅ Export (notes, AI summaries, important-pages PDF): desktop shows a save dialog, so the user picks the folder; the last folder is remembered.
+
 ### Phase 4: Release 🟨
 - Code signing (free options first), installer, and an auto-update channel we control.
 - 🟨 Sync between devices: file-based (folder or cloud drive) or our own small server later. Done: manual backup / restore of the whole library to a folder (Yedekle / Geri yükle). Not done: automatic two-way sync.

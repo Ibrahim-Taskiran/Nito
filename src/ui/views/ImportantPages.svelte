@@ -86,7 +86,7 @@
       const source = pages.some((s) => s.pdf != null) ? await reader.lib.platform.storage.read(reader.doc.filePath) : null;
       const bytes = await buildPdf(source, list, `${reader.doc.title} · Önemli`);
       const path = await reader.lib.platform.saveExport(pdfFileName(reader.doc.title, "onemli"), bytes);
-      notice = path ? `Kaydedildi: ${path}` : "PDF indirildi.";
+      notice = path ? `Kaydedildi: ${path}` : null;
     } catch (e) {
       notice = `PDF kaydedilemedi: ${e instanceof Error ? e.message : String(e)}`;
     } finally {
