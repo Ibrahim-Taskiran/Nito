@@ -33,7 +33,7 @@ const NO_DETAIL_PANEL = "(max-width: 1023px)";
 export const thumbPath = (d: Pick<Document, "fileHash">) => `thumbs/${d.fileHash}.png`;
 
 /** Main area shown next to the sidebar. Each Phase 2 group owns one. */
-export type Section = "home" | "plan" | "library" | "study" | "notes" | "ai";
+export type Section = "home" | "plan" | "library" | "study" | "notes" | "ai" | "search";
 
 export class Library {
   readonly repo: Repo;
@@ -51,6 +51,8 @@ export class Library {
   pendingFocus = $state<{ documentId: Id; annotationId: Id; page: number } | null>(null);
   /** Page the reader should jump to once loaded (AI citations); the reader clears it. */
   openPage = $state<number | null>(null);
+  /** Text the reader should put in its search bar once loaded (library-wide search hits); the reader clears it. */
+  openQuery = $state<string | null>(null);
   /** Running add batch; null when idle. */
   adding = $state<{ done: number; total: number; abort: AbortController } | null>(null);
   /** Summary of the last finished batch. */

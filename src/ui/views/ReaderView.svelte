@@ -109,11 +109,21 @@
       if (!alive) return;
       sizes = Array.from({ length: pdf.numPages }, () => ({ w: first.width, h: first.height }));
       fitWidth();
+      const start = lib.openPage;
       if (lib.openPage && !compact) {
         const page = lib.openPage;
         lib.openPage = null;
         await tick();
         goTo(page);
+      }
+      // Library-wide search hit: show the match with the in-PDF search bar.
+      const query = lib.openQuery;
+      if (query && !compact) {
+        lib.openQuery = null;
+        searchText = query;
+        searchOpen = true;
+        await reader.search(query, start ?? 1);
+        if (alive) seek++;
       }
       for (let n = 2; n <= pdf.numPages && alive; n++) {
         const vp = (await pdf.getPage(n)).getViewport({ scale: 1 });
