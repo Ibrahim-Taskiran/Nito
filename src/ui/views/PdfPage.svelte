@@ -155,7 +155,8 @@
   .page { position: relative; margin: 0 auto 16px; background: #fff; box-shadow: var(--shadow-2); border-radius: 4px; }
   .sheet { position: absolute; left: 0; top: 0; }
   .grown .sheet { box-shadow: 1px 1px 0 var(--border); }
-  canvas { position: absolute; inset: 0; width: 100%; height: 100%; }
+  /* Reading mode (Normal/Sepya/Gece): the filter touches only the page bitmap, never ink, highlights or notes. */
+  canvas { position: absolute; inset: 0; width: 100%; height: 100%; filter: var(--read-filter, none); }
   .hl { position: absolute; opacity: 0.35; mix-blend-mode: multiply; border-radius: 2px; pointer-events: none; }
   .found { position: absolute; background: #ffb000; opacity: 0.45; mix-blend-mode: multiply; border-radius: 2px; pointer-events: none; outline: 1px solid #e08a00; }
   .found.current { background: #ff6a00; opacity: 0.55; outline: 2px solid #c24e00; }

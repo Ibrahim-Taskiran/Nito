@@ -37,6 +37,7 @@
     <h1>{greeting(h.hour)}</h1>
     <p class="date">
       <span><CalendarDays size={16} aria-hidden={true} /> {longDate(h.today)}</span>
+      {#if h.streak > 0}<span data-testid="home-streak">{h.streak} günlük seri</span>{/if}
       {#if h.nextExam}
         <span class="exam"><Timer size={15} aria-hidden={true} /> {h.nextExam.title}: {h.nextExam.days ? `${h.nextExam.days} gün kaldı` : "bugün"}</span>
       {/if}

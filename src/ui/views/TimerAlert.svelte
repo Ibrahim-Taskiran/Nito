@@ -4,9 +4,9 @@
 </script>
 
 {#if t.ringing}
-  <div class="alert" role="alertdialog" aria-label="Süre doldu">
+  <div class="alert" role="alertdialog" aria-label={t.notice}>
     <AlarmClock size={22} />
-    <strong>Süre doldu</strong>
+    <strong>{t.notice}</strong>
     <button onclick={() => (t.ringing = false)}>Tamam</button>
   </div>
 {/if}
