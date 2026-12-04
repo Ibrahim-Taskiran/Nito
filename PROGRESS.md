@@ -2,6 +2,13 @@
 
 Newest entry first. Each entry records: what was finished, the files touched, the commit, what is half done, the next step and any problems.
 
+## 2026-12-04 (17) — Phase 3.10 started: competitor research, faster start-up, three feature branches
+- **Research (GoodNotes, Notability, MarginNote, Flexcil, Xodo, Anki, Zotero):** gaps chosen: FSRS scheduling (Anki 23.10+), library-wide full-text search, reading modes (sepia/night), Pomodoro focus timer, study streak + heatmap.
+- **Done (adb8a66):** screens load on demand (`src/ui/views/lazy.ts`, prefetched in idle time); pdf-lib and the zip packer load only on export. Start-up JS 893 KB → ~136 KB; reader chunk 603 KB → 178 KB. vitest 194 passed, e2e-reader/study/pages/ai ok.
+- **Running (worktree agents):** FSRS (migration 016), global search + persistent page-text index (migration 017), reading mode + Pomodoro + streak heatmap (no migration).
+- **Next step:** merge the three branches, fix migrate.ts order (016 fsrs, 017 page_text), full checks, push.
+- **Known problems:** first e2e page load after starting Vite can time out once while it optimises deps; re-run.
+
 ## 2026-11-03 (16) — Phase 3.9: reader AI pane, course folders, delete any note, pick the export place
 - **Done:** (1) "Yapay zekâ" button in the reader toolbar (only where the platform has AI, so desktop): a side pane (bottom sheet on phones) to ask about the open PDF; search covers only that PDF's pages, highlights and notes; [s. N] scrolls this reader, a page the PDF does not have shows a note. Chat history per PDF (`Ai.docTurns`), "Sohbeti temizle" resets it. If AI is not set up, the pane links to the Yapay zekâ screen. Answer rendering moved to `AiAnswer.svelte` (shared with AiView). (2) Kütüphane with "Tüm dersler": one folder per course plus "Derssiz belgeler", all closed at first; open folders stay open for the session; a search opens them all. A course chip still shows that course flat. (3) Notlar: "Sil" for every note kind, with a confirm dialog. (4) Export (notes, AI summaries, Önemli sayfalar PDF): desktop opens a save dialog; new Rust command `export_write` writes only absolute .md/.pdf/.txt paths; last folder remembered in localStorage `nito.exportDir`. Phones still save into storage/exports; web still downloads.
 - **Files:** src/ui/ai.svelte.ts, src/ui/views/ReaderAi.svelte (new), src/ui/views/AiAnswer.svelte (new), src/ui/views/AiView.svelte, src/ui/views/ReaderView.svelte, src/ui/views/LibraryView.svelte, src/ui/views/NotesView.svelte, src/ui/notes.svelte.ts, src/ui/views/ImportantPages.svelte, src/platform/{types.ts,tauri/index.ts,web/index.ts}, src-tauri/src/lib.rs, src-tauri/Cargo.toml (percent-encoding, MIT/Apache), scripts/e2e-ai.mjs, e2e-library.mjs, e2e-notes.mjs.

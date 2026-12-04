@@ -178,6 +178,12 @@ Four parallel worktree agents:
 - ✅ Notlar: every note kind can be deleted, with a confirmation.
 - ✅ Export (notes, AI summaries, important-pages PDF): desktop shows a save dialog, so the user picks the folder; the last folder is remembered.
 
+### Phase 3.10: Catch up with competitors (2026-12-04) 🟨
+- ✅ Faster start-up: screens, pdf-lib and the zip packer load on demand.
+- ⬜ FSRS spaced repetition (Tekrar / Zor / İyi / Kolay). Migration 016.
+- ⬜ Library-wide full-text search (PDF text, highlights, notes) with a stored page-text index. Migration 017.
+- ⬜ Reading modes (Normal / Sepya / Gece), Pomodoro, study streak and heatmap.
+
 ### Phase 4: Release 🟨
 - Code signing (free options first), installer, and an auto-update channel we control.
 - 🟨 Sync between devices: file-based (folder or cloud drive) or our own small server later. Done: manual backup / restore of the whole library to a folder (Yedekle / Geri yükle). Not done: automatic two-way sync.
