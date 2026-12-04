@@ -152,6 +152,8 @@
 </div>
 
 <style>
+  /* Gece: flip ink lightness too, so a black pen stays readable on the dark page; hue-rotate keeps colours. */
+  :global(html[data-read-mode="night"]) .page :global(svg.ink) { filter: invert(1) hue-rotate(180deg); }
   .page { position: relative; margin: 0 auto 16px; background: #fff; box-shadow: var(--shadow-2); border-radius: 4px; }
   .sheet { position: absolute; left: 0; top: 0; }
   .grown .sheet { box-shadow: 1px 1px 0 var(--border); }

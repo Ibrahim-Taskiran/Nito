@@ -1,4 +1,4 @@
-// Reading modes for PDF pages: a CSS filter on the page bitmap only, so ink and highlights keep their colours. Pure.
+// Reading modes for PDF pages: a CSS filter on the page bitmap. In Gece the ink layer also flips lightness (hue kept), so a black pen stays readable. Pure.
 
 export type ReadMode = "normal" | "sepia" | "night";
 

@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { summariseStreak } from "./streak";
+import { summariseStreak } from "../src/core/study/streak";
 
 const MIN = 60_000;
 // 2026-12-04 is a Friday.

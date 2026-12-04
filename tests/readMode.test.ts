@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { READ_FILTER, READ_MODES, parseReadMode } from "./readMode";
+import { READ_FILTER, READ_MODES, parseReadMode } from "../src/core/readMode";
 
 describe("readMode", () => {
   it("parses stored values, defaulting to normal", () => {

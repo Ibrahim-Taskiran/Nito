@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { DEFAULT_POMODORO as C, nextPhase, phaseMinutes, sanitiseConfig, type PomodoroPhase } from "./pomodoro";
+import { DEFAULT_POMODORO as C, nextPhase, phaseMinutes, sanitiseConfig, type PomodoroPhase } from "../src/core/pomodoro";
 
 describe("pomodoro", () => {
   it("runs work, short break, ... and a long break after the 4th block", () => {

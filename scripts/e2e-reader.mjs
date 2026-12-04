@@ -25,17 +25,17 @@ await page.getByRole("button", { name: "Aç" }).click();
 await page.locator(".textLayer span").first().waitFor();
 if (!(await page.getByRole("button", { name: "Ses kaydı" }).isVisible())) fail("Ses kaydı button not visible");
 
-// Reading mode: the filter sits on the page canvas only, never on the ink layer; saved per device.
+// Reading mode: the filter sits on the page canvas; in Gece the ink lightness flips too (black pen stays readable); saved per device.
 await page.getByRole("button", { name: "Okuma modu" }).click();
 await page.getByLabel("Gece").check();
 const filterOf = (sel) => page.locator(sel).first().evaluate((el) => getComputedStyle(el).filter);
 if (!(await filterOf('[data-page="1"] canvas')).includes("invert")) fail("night mode: canvas has no invert filter");
-if ((await filterOf('[data-page="1"] svg.ink')) !== "none") fail("night mode: ink layer is filtered");
+if (!(await filterOf('[data-page="1"] svg.ink')).includes("invert")) fail("night mode: ink not flipped, black pen unreadable");
 if ((await page.evaluate(() => localStorage.getItem("nito.readMode"))) !== "night") fail("reading mode not saved");
 await page.getByLabel("Normal", { exact: true }).check();
 if ((await filterOf('[data-page="1"] canvas')) !== "none") fail("normal mode: canvas still filtered");
 await page.keyboard.press("Escape");
-console.log("reading mode: canvas filtered, ink untouched, saved");
+console.log("reading mode: canvas filtered, ink flipped in Gece, saved");
 
 const p1 = page.locator('[data-page="1"]');
 async function draw(y) {
