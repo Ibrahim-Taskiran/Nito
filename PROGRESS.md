@@ -2,6 +2,14 @@
 
 Newest entry first. Each entry records: what was finished, the files touched, the commit, what is half done, the next step and any problems.
 
+## 2026-12-04 (18) — FSRS, reading modes, Pomodoro, streak merged
+- **Merged:** FSRS-5 scheduler (6dafc5e): `core/study/fsrs.ts` (19 default weights, 90 % retention, short-term formula for same-day reviews), migration 016 (stability, difficulty, reps, lapses; old rows seeded from the box interval), review buttons Tekrar / Zor / İyi / Kolay with next interval, keys Space/Enter + 1–4; box is now derived from the interval. Reading mode Normal / Sepya / Gece (`core/readMode.ts`, CSS filter on the page canvas; in Gece the ink layer flips lightness too), Pomodoro tab in the timer (`core/pomodoro.ts`, only work phases count as study time), streak + 16-week heatmap in Çalışma Merkezi (`core/study/streak.ts`, `StudyHeatmap.svelte`), "N günlük seri" on Bugün (01d5a90).
+- **Fixed on merge:** the three new test files were in src/core (vitest only includes tests/); moved.
+- **Checks on main:** svelte-check 0, vitest 209 passed, e2e reader/timer/study/home ok.
+- **Running:** global search + page-text index branch (migration 017).
+- **Next step:** merge search, full `npm run e2e`, README features, push.
+- **Known limits:** worktree agents need a Vite `server.fs.allow` tweak when node_modules is a junction (fonts are outside the worktree).
+
 ## 2026-12-04 (17) — Phase 3.10 started: competitor research, faster start-up, three feature branches
 - **Research (GoodNotes, Notability, MarginNote, Flexcil, Xodo, Anki, Zotero):** gaps chosen: FSRS scheduling (Anki 23.10+), library-wide full-text search, reading modes (sepia/night), Pomodoro focus timer, study streak + heatmap.
 - **Done (adb8a66):** screens load on demand (`src/ui/views/lazy.ts`, prefetched in idle time); pdf-lib and the zip packer load only on export. Start-up JS 893 KB → ~136 KB; reader chunk 603 KB → 178 KB. vitest 194 passed, e2e-reader/study/pages/ai ok.
