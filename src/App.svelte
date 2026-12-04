@@ -67,6 +67,8 @@
       {#await view("study") then m}<m.default {lib} />{/await}
     {:else if lib.section === "notes"}
       {#await view("notes") then m}<m.default {lib} />{/await}
+    {:else if lib.section === "search"}
+      {#await view("search") then m}<m.default {lib} />{/await}
     {:else if lib.section === "ai" && lib.platform.ai}
       {#await view("ai") then m}<m.default {lib} />{/await}
     {:else}

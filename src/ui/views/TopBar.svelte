@@ -5,12 +5,22 @@
   import { shell } from "../shell.svelte";
   import TimerButton from "./TimerButton.svelte";
 
-  /** Global search (title + course, results in Kütüphane) and the add action. Ctrl+K focuses the search. */
+  /**
+   * Global search and the add action. Typing filters Kütüphane by title and course; Enter searches everywhere
+   * (PDF text, highlights, notes) in the Arama screen, which then follows the typing. Ctrl+K focuses the search.
+   */
   let { lib, addPdfs }: { lib: Library; addPdfs: () => void } = $props();
   let search: HTMLInputElement;
 
   function oninput() {
-    if (lib.query && lib.section !== "library") lib.section = "library";
+    if (lib.query && lib.section !== "library" && lib.section !== "search") lib.section = "library";
+  }
+
+  function onInputKey(e: KeyboardEvent) {
+    if (e.key === "Enter" && lib.query.trim()) {
+      e.preventDefault();
+      lib.section = "search";
+    }
   }
 
   function onkeydown(e: KeyboardEvent) {
@@ -30,7 +40,8 @@
   <button class="menu" aria-label="Menü" onclick={() => (shell.drawer = true)}><Menu size={22} /></button>
   <label class="search">
     <Search size={18} aria-hidden="true" />
-    <input bind:this={search} bind:value={lib.query} {oninput} type="search" placeholder="Belge ya da ders ara…" aria-label="Ara" aria-keyshortcuts="Control+K" />
+    <input bind:this={search} bind:value={lib.query} {oninput} onkeydown={onInputKey} type="search" enterkeyhint="search"
+      placeholder="Belge, metin ya da not ara…" aria-label="Ara" aria-keyshortcuts="Control+K" />
     {#if lib.query}
       <button class="clear" aria-label="Aramayı temizle" onclick={() => { lib.query = ""; search.focus(); }}><X size={16} /></button>
     {:else}

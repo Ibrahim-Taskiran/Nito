@@ -5,7 +5,7 @@
 </script>
 
 <script lang="ts">
-  import { ArrowUpDown, ChevronDown, Folder, FolderOpen, FolderPlus, GraduationCap, LayoutGrid, List } from "@lucide/svelte";
+  import { ArrowUpDown, ChevronDown, Folder, FolderOpen, FolderPlus, GraduationCap, LayoutGrid, List, Search } from "@lucide/svelte";
   import { SORT_NAMES, type SortKey } from "../../core/library/browse";
   import type { Document, LibraryFilter } from "../../core/types";
   import { groupByWeek, type WeekGroup } from "../../core/week";
@@ -111,6 +111,11 @@
   </header>
 
   <div class="scroll">
+    {#if lib.query.trim()}
+      <button class="everywhere" onclick={() => (lib.section = "search")}>
+        <Search size={16} aria-hidden="true" /><span>“{lib.query.trim()}” için <strong>her yerde ara</strong>: PDF metni, vurgular, notlar</span>
+      </button>
+    {/if}
     {#if !lib.visible.length}
       <div class="n-empty">
         {#if lib.query}
@@ -187,6 +192,12 @@
   .seg .n { font-size: 11px; opacity: 0.75; font-variant-numeric: tabular-nums; }
   .chips { display: flex; gap: 8px; overflow-x: auto; scrollbar-width: none; padding: 2px 0 4px; }
   .scroll { flex: 1; overflow-y: auto; padding: 4px 28px 40px; }
+  .everywhere {
+    display: flex; align-items: center; gap: 8px; min-height: var(--hit); padding: 8px 14px; margin: 2px 0 6px; width: 100%; text-align: left;
+    border: 1px dashed var(--border-strong); border-radius: var(--radius-sm); background: transparent; color: var(--text-2); cursor: pointer; font: inherit;
+  }
+  .everywhere:hover { border-color: var(--accent); color: var(--text); }
+  .everywhere strong { color: var(--accent-strong); }
   .group + .group { margin-top: 8px; }
   .whead { display: flex; align-items: center; gap: 10px; margin: 18px 2px 12px; }
   .whead .n-dot { background: var(--accent-strong); }

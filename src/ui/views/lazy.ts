@@ -7,6 +7,7 @@ const loaders = {
   plan: () => import("./PlanView.svelte"),
   notes: () => import("./NotesView.svelte"),
   ai: () => import("./AiView.svelte"),
+  search: () => import("./SearchView.svelte"),
 };
 export type LazyView = keyof typeof loaders;
 

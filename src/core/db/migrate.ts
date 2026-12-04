@@ -14,9 +14,11 @@ import m012 from "./migrations/012_pages";
 import m013 from "./migrations/013_notebook";
 import m014 from "./migrations/014_note_color";
 import m015 from "./migrations/015_study_time";
+// 016 is fsrs (another branch): on merge it goes between m015 and m017.
+import m017 from "./migrations/017_page_text";
 
 /** Ordered list; index + 1 is the schema version stored in PRAGMA user_version. */
-export const MIGRATIONS: readonly string[] = [m001, m002, m003, m004, m005, m006, m007, m008, m009, m010, m011, m012, m013, m014, m015];
+export const MIGRATIONS: readonly string[] = [m001, m002, m003, m004, m005, m006, m007, m008, m009, m010, m011, m012, m013, m014, m015, m017];
 
 export const SCHEMA_VERSION = MIGRATIONS.length;
 
