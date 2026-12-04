@@ -1,17 +1,18 @@
 <script lang="ts">
-  import { AlarmClock, Pause, Play, RotateCcw, Timer, X } from "@lucide/svelte";
+  import { AlarmClock, Pause, Play, RotateCcw, SkipForward, Timer, X } from "@lucide/svelte";
+  import { PHASE_LABEL } from "../../core/pomodoro";
   import { formatClock, parseMinutes } from "../../core/timer";
   import ToolButton from "../components/ToolButton.svelte";
   import { studyTimer as t } from "../timer.svelte";
 
   const PRESETS = [5, 10, 25, 45, 60];
   let open = $state(false);
-  let tab = $state<"watch" | "alarm">("watch");
+  let tab = $state<"watch" | "alarm" | "pomo">("watch");
   let custom = $state("");
   let root = $state<HTMLElement>();
 
   const label = $derived(
-    t.alarmRunning ? formatClock(t.alarmMs) : t.watchRunning || t.watchMs ? formatClock(t.watchMs) : "Süre",
+    t.alarmRunning ? formatClock(t.alarmMs) : t.pomo ? formatClock(t.pomoMs) : t.watchRunning || t.watchMs ? formatClock(t.watchMs) : "Süre",
   );
   const customMinutes = $derived(parseMinutes(custom));
 
@@ -23,8 +24,8 @@
 <svelte:document onpointerdown={onDocDown} />
 
 <div class="timer" bind:this={root}>
-  <ToolButton {label} title="Kronometre ve alarm" pressed={open || t.watchRunning || t.alarmRunning} onclick={() => (open = !open)}>
-    {#if t.alarmRunning}<AlarmClock size={18} />{:else}<Timer size={18} />{/if}
+  <ToolButton {label} title="Kronometre ve alarm" pressed={open || t.watchRunning || t.alarmRunning || t.pomoRunning} onclick={() => (open = !open)}>
+    {#if t.alarmRunning || t.pomoRunning}<AlarmClock size={18} />{:else}<Timer size={18} />{/if}
   </ToolButton>
 
   {#if open}
@@ -33,6 +34,7 @@
         <div class="tabs" role="tablist">
           <button role="tab" aria-selected={tab === "watch"} onclick={() => (tab = "watch")}>Kronometre</button>
           <button role="tab" aria-selected={tab === "alarm"} onclick={() => (tab = "alarm")}>Alarm</button>
+          <button role="tab" aria-selected={tab === "pomo"} onclick={() => (tab = "pomo")}>Pomodoro</button>
         </div>
         <button class="icon" aria-label="Kapat" onclick={() => (open = false)}><X size={18} /></button>
       </div>
@@ -46,6 +48,30 @@
           <button class="ghost" disabled={!t.watchMs} onclick={() => t.resetWatch()}><RotateCcw size={18} /> Sıfırla</button>
         </div>
         <p class="hint">Uygulama kapanana ya da durdurana kadar sayar; okuyucuyu kapatsan da devam eder.</p>
+      {:else if tab === "pomo"}
+        {#if t.pomo}
+          <span class="phase" data-testid="pomo-phase">{PHASE_LABEL[t.pomo.phase]} · {t.pomo.done} blok tamam</span>
+          <output class="big" aria-label="Kalan süre">{formatClock(t.pomoMs)}</output>
+          <div class="row">
+            <button class="main" onclick={() => t.togglePomo()}>
+              {#if t.pomoRunning}<Pause size={18} /> Duraklat{:else}<Play size={18} /> Sürdür{/if}
+            </button>
+            <button class="ghost" onclick={() => t.skipPomo()}><SkipForward size={18} /> Atla</button>
+            <button class="ghost" onclick={() => t.stopPomo()}><X size={18} /> Bitir</button>
+          </div>
+          <p class="hint">Yalnız çalışma bölümleri çalışma süresine yazılır; molalar sayılmaz.</p>
+        {:else}
+          <div class="lens">
+            <label>Çalışma (dk)<input type="number" min="1" max="180" step="any" value={t.pomoConfig.workMin} aria-label="Çalışma dakikası"
+              onchange={(e) => t.setPomoConfig({ workMin: e.currentTarget.valueAsNumber })} /></label>
+            <label>Kısa mola<input type="number" min="1" max="60" step="any" value={t.pomoConfig.shortMin} aria-label="Kısa mola dakikası"
+              onchange={(e) => t.setPomoConfig({ shortMin: e.currentTarget.valueAsNumber })} /></label>
+            <label>Uzun mola<input type="number" min="1" max="120" step="any" value={t.pomoConfig.longMin} aria-label="Uzun mola dakikası"
+              onchange={(e) => t.setPomoConfig({ longMin: e.currentTarget.valueAsNumber })} /></label>
+          </div>
+          <button class="main" onclick={() => t.startPomodoro()}><Play size={18} /> Başlat</button>
+          <p class="hint">{t.pomoConfig.every} çalışma bölümünden sonra uzun mola gelir.</p>
+        {/if}
       {:else if t.alarm}
         <output class="big" aria-label="Kalan süre">{formatClock(t.alarmMs)}</output>
         <div class="row">
@@ -107,6 +133,10 @@
     min-height: var(--hit); min-width: 0; padding: 0 10px; border: 1px solid var(--border); border-radius: var(--radius-sm);
     background: var(--surface-2); color: var(--text); font: inherit;
   }
+  .phase { text-align: center; font: 600 14px/1 var(--font-label); color: var(--accent-strong); }
+  .lens { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
+  .lens label { display: grid; gap: 4px; font-size: 12px; color: var(--text-2); }
+  .lens input { width: 100%; box-sizing: border-box; }
   .hint { margin: 0; color: var(--text-2); font-size: 13px; }
   @media (max-width: 600px) {
     .panel {

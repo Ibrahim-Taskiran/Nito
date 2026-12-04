@@ -4,6 +4,7 @@ import { addDays, daysBetween, doneMinutes, expand, expandWeek, isoDay, weekDays
 import { PlanRepo } from "../core/plan/planRepo";
 import { dueCards } from "../core/study/cards";
 import { StudyRepo } from "../core/study/studyRepo";
+import { summariseStreak } from "../core/study/streak";
 import type { Library } from "./library.svelte";
 
 export class Home {
@@ -24,6 +25,8 @@ export class Home {
   boxes = $state.raw<number[]>([0, 0, 0, 0, 0]);
   /** Next "Sınav" plan item within 60 days. */
   nextExam = $state.raw<{ title: string; days: number } | null>(null);
+  /** Consecutive study days up to today or yesterday. */
+  streak = $state(0);
   loaded = $state(false);
 
   constructor(readonly lib: Library) {
@@ -62,6 +65,8 @@ export class Home {
     this.dueCount = dueCards(cards, this.today).length;
     this.highlights = highlights;
     this.recordings = recordings;
+    const act = await this.study.activity();
+    this.streak = summariseStreak(act.studyMs, act.reviewDays, this.today, 1).current;
     this.loaded = true;
   }
 

@@ -2,9 +2,10 @@
   import { onMount, tick } from "svelte";
   import {
     Bandage, ChevronDown, ChevronUp, Columns2, Eraser, Eye, EyeOff, Layers, MessageSquareText,
-    MoveHorizontal, PanelLeft, Search, SquareDashed, Star, StickyNote, Trash2, Type, WandSparkles, X, ZoomIn, ZoomOut,
+    MoveHorizontal, PanelLeft, SunMoon, Search, SquareDashed, Star, StickyNote, Trash2, Type, WandSparkles, X, ZoomIn, ZoomOut,
   } from "@lucide/svelte";
   import { LABELS } from "../../core/labels";
+  import { READ_MODES } from "../../core/readMode";
   import { LAYERS, MARGIN_MAX, type MarginSide } from "../../core/pageTools";
   import { firstInOrder, keyForInput, keysToRender, pdfPageOf, stepSlot, type InsertWhere } from "../../core/pages";
   import { hitOnPage, normaliseRects, zoomIn, zoomOut, clampZoom } from "../../core/reader";
@@ -17,6 +18,7 @@
   import { PageFlags } from "../pageFlags.svelte";
   import { removeBlankPage } from "../pages.svelte";
   import { Reader } from "../reader.svelte";
+  import { readMode } from "../readMode.svelte";
   import Dialog from "../components/Dialog.svelte";
   import AnnotationPanel from "./AnnotationPanel.svelte";
   import ImportantPages from "./ImportantPages.svelte";
@@ -432,6 +434,14 @@
           {#each LAYERS as l (l.key)}
             <label class="item"><input type="checkbox" checked={reader.tools.layers[l.key]}
               onchange={(e) => reader.tools.setLayer(l.key, e.currentTarget.checked)} />{l.name}</label>
+          {/each}
+        {/snippet}
+      </MenuButton>
+      <MenuButton label="Okuma modu" title="Sayfa rengi: Normal, Sepya, Gece (çizimler değişmez)" pressed={readMode.mode !== "normal"}>
+        {#snippet icon()}<SunMoon size={18} />{/snippet}
+        {#snippet children()}
+          {#each READ_MODES as m (m.key)}
+            <label class="item"><input type="radio" name="readMode" checked={readMode.mode === m.key} onchange={() => readMode.set(m.key)} />{m.name}</label>
           {/each}
         {/snippet}
       </MenuButton>

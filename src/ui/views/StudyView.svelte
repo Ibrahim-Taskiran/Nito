@@ -12,6 +12,7 @@
   import QuizPanel from "./study/QuizPanel.svelte";
   import ExamPrep from "./study/ExamPrep.svelte";
   import ReviewPanel from "./study/ReviewPanel.svelte";
+  import StudyHeatmap from "./study/StudyHeatmap.svelte";
 
   let { lib }: { lib: Library } = $props();
   // lib never changes for the app lifetime.
@@ -126,6 +127,8 @@
   <section class="n-card pad" aria-label="Sınav hazırlığı">
     {#key st.courseId}<ExamPrep {lib} courseId={st.courseId} />{/key}
   </section>
+
+  <StudyHeatmap {lib} />
 
   <div class="grid">
     <section class="n-card pad" aria-label="Çalışma süresi">

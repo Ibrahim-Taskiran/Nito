@@ -135,6 +135,15 @@ export class StudyRepo {
     return new Map(rows.map((r) => [Number(r.document_id), Number(r.ms)]));
   }
 
+  /** Study time per day (all documents) and the days with a card review, for the streak. */
+  async activity(): Promise<{ studyMs: Map<string, number>; reviewDays: string[] }> {
+    const [time, rev] = await Promise.all([
+      this.db.all("SELECT day, SUM(ms) AS ms FROM study_time GROUP BY day"),
+      this.db.all("SELECT DISTINCT last_reviewed AS day FROM card_review WHERE last_reviewed IS NOT NULL"),
+    ]);
+    return { studyMs: new Map(time.map((r) => [String(r.day), Number(r.ms)])), reviewDays: rev.map((r) => String(r.day)) };
+  }
+
   async documents(courseId: Id | null): Promise<Document[]> {
     return this.repo.listDocuments(courseId == null ? { kind: "all" } : { kind: "course", courseId });
   }

@@ -23,13 +23,13 @@ export function trackStudyTime(lib: Library): () => void {
     clock = r.clock;
     if (r.credit) save(r.credit);
   };
-  const flush = () => step(clock.docId, studyTimer.watchRunning);
+  const flush = () => step(clock.docId, studyTimer.studying);
   const onHide = () => document.visibilityState === "hidden" && flush();
 
   const stopEffect = $effect.root(() => {
     $effect(() => {
       const docId = lib.split ? null : (lib.opened?.id ?? null);
-      const running = studyTimer.watchRunning;
+      const running = studyTimer.studying;
       untrack(() => step(docId, running));
     });
   });

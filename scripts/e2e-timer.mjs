@@ -62,6 +62,20 @@ await page.getByRole("alertdialog", { name: "Süre doldu" }).waitFor({ timeout: 
 await page.getByRole("button", { name: "Tamam" }).click();
 console.log("alarm: rings and closes");
 
+// Pomodoro: 3 s work block, then the break starts and the notice shows the phase.
+await page.getByRole("button", { name: /\d\d:\d\d/ }).first().click();
+await panel.getByRole("tab", { name: "Pomodoro" }).click();
+await panel.getByLabel("Çalışma dakikası").fill("0.05");
+await panel.getByLabel("Kısa mola dakikası").fill("0.05");
+await panel.getByRole("button", { name: /Başlat/ }).click();
+await page.getByRole("alertdialog", { name: /Çalışma bitti/ }).waitFor({ timeout: 8000 }).catch(() => fail("pomodoro work phase did not end"));
+await page.getByRole("button", { name: "Tamam" }).click();
+await page.getByRole("button", { name: /\d\d:\d\d/ }).first().click();
+if (!(await panel.getByTestId("pomo-phase").textContent()).includes("Kısa mola")) fail("pomodoro not in short break");
+if (!(await page.evaluate(() => localStorage.getItem("nito.pomodoro"))).includes("0.05")) fail("pomodoro config not saved");
+await panel.getByRole("button", { name: /Bitir/ }).click();
+console.log("pomodoro: work ends, break starts, config saved");
+
 // Time counted while the PDF was open shows in Çalışma Merkezi.
 await page.keyboard.press("Escape");
 await page.keyboard.press("Escape");
