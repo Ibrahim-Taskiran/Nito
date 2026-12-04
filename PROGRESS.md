@@ -2,6 +2,14 @@
 
 Newest entry first. Each entry records: what was finished, the files touched, the commit, what is half done, the next step and any problems.
 
+## 2026-12-04 (19) — Phase 3.10 done: library-wide search merged, dev server fixed
+- **Merged:** global search (fd67e58): migration 017 `page_text` (text + Turkish-folded copy, cascade delete; FTS5 not used because sql.js has none and FTS tokenizers cannot fold Turkish), `core/globalSearch.ts`, `core/searchIndex.ts`, background indexing one PDF at a time in idle time (`ui/globalSearch.svelte.ts`, paused on phones while reading), `pageTexts()` reads the index first (AI no longer re-extracts every session). Arama screen (`SearchView.svelte`, lazy): Enter in the top search or "her yerde ara" in Kütüphane; hits open the reader at the page with the match marked, highlights focus, notes open in Notlar.
+- **Migration order on main:** m016 fsrs, m017 page_text. A dev DB that ran the search branch alone is at version 16 = page_text; delete it.
+- **Dev server fix:** Vite now ignores `.claude/**` (agent worktrees reloaded the page and cleared the dep cache), `src-tauri/**`, `graphify-out/**`, and pre-bundles pdf-lib and fflate (first lazy export failed with "Failed to fetch dynamically imported module"). e2e-pages prints the pane text when no download arrives.
+- **Checks on main:** svelte-check 0, vitest 215 passed, all 18 e2e scripts pass (e2e-ai and e2e-pages needed the Vite fix). Start-up JS 85 KB index + small shared chunks.
+- **Next step:** owner tries the desktop app (migrations 016–017 run on the real library after the launcher backup). Ideas left from the research: OCR for scanned PDFs, cloze cards, multi-tab reader, mind map of highlights, reader Ctrl+F using the stored index.
+- **Known limits:** e2e covers PDF-content hits only (highlight/note hits are unit-tested); Gece flips ink lightness, so very light pen colours become dark.
+
 ## 2026-12-04 (18) — FSRS, reading modes, Pomodoro, streak merged
 - **Merged:** FSRS-5 scheduler (6dafc5e): `core/study/fsrs.ts` (19 default weights, 90 % retention, short-term formula for same-day reviews), migration 016 (stability, difficulty, reps, lapses; old rows seeded from the box interval), review buttons Tekrar / Zor / İyi / Kolay with next interval, keys Space/Enter + 1–4; box is now derived from the interval. Reading mode Normal / Sepya / Gece (`core/readMode.ts`, CSS filter on the page canvas; in Gece the ink layer flips lightness too), Pomodoro tab in the timer (`core/pomodoro.ts`, only work phases count as study time), streak + 16-week heatmap in Çalışma Merkezi (`core/study/streak.ts`, `StudyHeatmap.svelte`), "N günlük seri" on Bugün (01d5a90).
 - **Fixed on merge:** the three new test files were in src/core (vitest only includes tests/); moved.

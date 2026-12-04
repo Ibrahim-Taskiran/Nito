@@ -48,11 +48,13 @@ Her şey cihazında, internetsiz çalışır.
 - Kapak resimli kartlar ya da liste görünümü, derse göre filtre, sıralama.
 - 500 sayfalık taranmış PDF'lerde bile akıcı: yalnız görünen sayfalar çizilir, bellek sınırlıdır.
 - Hızlı arama (Ctrl+K), Türkçe karakterlere duyarsız.
+- **Her yerde ara:** Enter'a bas; tüm PDF'lerin metni, vurgular, notlar ve ders dökümleri tek listede. Sonuca dokununca PDF o sayfada, eşleşme işaretli açılır. Sayfa metni bir kez dizinlenir ve saklanır.
 - Okuma ilerlemesi ve **"Kaldığın yerden devam et"**.
 - Ad değiştirme, derse ya da haftaya taşıma, silme: sağ tık, uzun basma ya da `⋯` menüsü.
 - İzlenen klasörler: bir klasöre eklenen PDF'ler kütüphaneye kendiliğinden gelir.
 
 ### PDF okuyucu
+- Okuma modu: Normal, Sepya, Gece (gece modunda siyah kalem de okunur kalır).
 - Etiketli vurgular (Sınav, Tanım, Soru …) ve vurgulara yorum.
 - Tek **Kalem** düğmesi: varsayılan siyah tükenmez. Açınca **tükenmez, kurşun kalem, fosforlu**, 10+ renk, özel renk ve kalınlık. Silgi ve ayrı **lazer kalem**.
 - Basınca duyarlı kalem desteği. **Avuç içi ve yanlış dokunma engeli**: büyük temaslar ve kalem ekrandayken gelen dokunuşlar yok sayılır. "Yalnız kalemle çiz", "Parmakla da çiz" ve dokunma hassasiyeti ayarı.
@@ -82,10 +84,13 @@ Her şey cihazında, internetsiz çalışır.
 
 ### Kronometre ve alarm
 - Üst çubuktaki "Süre" düğmesi: kronometre ve dakika ayarlı alarm. Okuyucuyu kapatsan da sayar.
+- **Pomodoro:** 25 dk çalışma, 5 dk mola, her 4 blokta 15 dk uzun mola; süreler ayarlanır. Yalnız çalışma blokları çalışma süresine yazılır.
 - Kronometre çalışırken geçen süre açık olan PDF'e yazılır; Çalışma Merkezi'nde PDF ve ders başına "Çalışma süresi" görünür.
 
 ### Çalışma
-- Vurgulardan otomatik kart; aralıklı tekrar (Leitner 1/2/4/8/16 gün), kutu dağılımı ve ders başına ilerleme halkası.
+- Vurgulardan otomatik kart; aralıklı tekrar **FSRS** ile (Anki'nin yeni algoritması): Tekrar / Zor / İyi / Kolay, her düğmede bir sonraki aralık; klavyede Boşluk ve 1–4.
+- Çalışma serisi ve 16 haftalık ısı haritası; Bugün ekranında "N günlük seri".
+- Aralık dağılımı ve ders başına ilerleme halkası.
 - Çoktan seçmeli quiz, Cornell not şablonu.
 - **Sınav hazırlığı:** işaretlenen sayfalar ve Sınav etiketli vurgular tek listede; derse, haftaya ve türe göre filtre.
 - Ders paketi: bir dersin PDF'leri, notları ve kartları tek dosyada.
@@ -218,6 +223,7 @@ Ayrıntı [ROADMAP.md](ROADMAP.md), ilerleme günlüğü [PROGRESS.md](PROGRESS.
 - [x] Faz 3.7: Şekil düzeltme, avuç engeli, Seç aracı, boş sayfa, önemli sayfalar, döküm sayfanın yanında, kronometre
 - [x] Faz 3.6: Slayt–ses senkronu, sessizlik atlama, bant modu, metin kutusu ve LaTeX, sınav görünümü, büyük PDF performansı
 - [x] Faz 3.8: Defter, Kalem grubu, not renkleri, sayfalar arası taşıma, PDF başına çalışma süresi, daha doğru Türkçe döküm, yeni tasarım
+- [x] Faz 3.10: Daha hızlı açılış, FSRS, her yerde arama, okuma modu, Pomodoro, çalışma serisi
 - [ ] Faz 3: Tablet derlemeleri (Android, iPad)
 - [ ] Faz 4: İmzalı sürüm, otomatik güncelleme, mağazalar, cihazlar arası senkron
 

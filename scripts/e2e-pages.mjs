@@ -192,7 +192,7 @@ await pane.getByRole("button", { name: "Sayfa 4'ye git" }).click();
 await page.waitForFunction(() => document.querySelector(".page-input")?.value === "4").catch(() => fail("mini page tap did not jump"));
 const dl = page.waitForEvent("download");
 await pane.getByRole("button", { name: "PDF olarak kaydet" }).click();
-const file = await (await dl).path();
+const file = await (await dl.catch(async () => fail(`no download: ${await pane.innerText()}`))).path();
 const out = await PDFDocument.load(readFileSync(file));
 if (out.getPageCount() !== 2) await fail(`export should have 2 pages, got ${out.getPageCount()}`);
 console.log("important: mini PDF shows s. 2, s. 4 with ink, tap jumps, export has 2 pages");
