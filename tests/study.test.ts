@@ -1,6 +1,10 @@
 import { describe, expect, it } from "vitest";
 import { unzipSync, strFromU8 } from "fflate";
-import { addDays, cardFace, dueCards, isDue, newCardState, review, type Card } from "../src/core/study/cards";
+import initSqlJs from "sql.js";
+import { MIGRATIONS, migrate } from "../src/core/db/migrate";
+import { addDays, boxFor, cardFace, daysBetween, dueCards, intervalLabel, isDue, newCardState, review, schedule, type Card, type CardState } from "../src/core/study/cards";
+import { FACTOR, interval, retrievability } from "../src/core/study/fsrs";
+import { sqljsDb } from "../src/platform/web/sqljsDb";
 import { buildQuiz, score, seededRng, shuffle } from "../src/core/study/quiz";
 import { cornellNote, courseDigest, documentNotes, SUMMARY_PLACEHOLDER } from "../src/core/study/markdown";
 import { asciiName, buildCoursePack, safeName } from "../src/core/study/pack";
@@ -28,24 +32,90 @@ describe("card faces", () => {
   });
 });
 
-describe("leitner", () => {
+describe("fsrs", () => {
   const today = "2026-10-29";
-  it("moves up on correct, back to box 1 on wrong", () => {
-    let s = newCardState(today);
-    expect(isDue(s, today)).toBe(true);
-    s = review(s, true, today);
-    expect(s).toEqual({ box: 2, due: "2026-10-31", lastReviewed: today });
-    s = review(review(review(s, true, today), true, today), true, today);
-    expect(s.box).toBe(5);
-    expect(review(s, true, today)).toMatchObject({ box: 5, due: "2026-11-14" });
-    expect(review(s, false, today)).toMatchObject({ box: 1, due: "2026-10-30" });
+  const gap = (s: CardState, from: string) => daysBetween(from, s.due);
+
+  it("orders first intervals again < hard < good < easy", () => {
+    const next = schedule(newCardState(today), today);
+    const days = next.map((s) => gap(s, today));
+    expect(days).toEqual([1, 2, 3, 16]);
+    expect(next.map((s) => s.box)).toEqual([1, 2, 2, 5]);
+    expect(next.every((s) => s.reps === 1 && s.lapses === 0 && s.lastReviewed === today)).toBe(true);
+    expect(next[0].difficulty!).toBeGreaterThan(next[3].difficulty!);
   });
+
+  it("grows intervals on repeated İyi and keeps the 90% target", () => {
+    let s = review(newCardState(today), 3, today);
+    let prev = 0;
+    for (let i = 0; i < 6; i++) {
+      const due = s.due;
+      const g = gap(s, s.lastReviewed!);
+      expect(g).toBeGreaterThan(prev);
+      prev = g;
+      // At the scheduled day recall is ~90%.
+      expect(retrievability(g, s.stability!)).toBeCloseTo(0.9, 1);
+      s = review(s, 3, due);
+    }
+    expect(prev).toBeGreaterThan(60);
+    expect(s.reps).toBe(7);
+  });
+
+  it("a lapse lowers stability and counts", () => {
+    const s = review(review(review(newCardState(today), 3, today), 3, "2026-11-01"), 3, "2026-11-12");
+    const after = review(s, 1, s.due);
+    expect(after.stability!).toBeLessThan(s.stability!);
+    expect(after.lapses).toBe(1);
+    expect(after.box).toBe(boxFor(gap(after, s.due)));
+    expect(review(s, 4, s.due).stability!).toBeGreaterThan(review(s, 3, s.due).stability!);
+  });
+
+  it("handles same-day reviews and the interval math", () => {
+    const s = review(newCardState(today), 3, today);
+    const again = schedule(s, today).map((x) => x.stability!);
+    expect(again[0]).toBeLessThan(s.stability!);
+    expect(again[2]).toBeGreaterThan(s.stability!);
+    expect(retrievability(10, 10)).toBeCloseTo(0.9, 6);
+    expect(FACTOR).toBeCloseTo(0.9 ** -2 - 1, 9);
+    expect(interval(10)).toBe(10);
+    expect(interval(1e9)).toBe(36500);
+    expect(interval(0.01)).toBe(1);
+  });
+
+  it("labels intervals and derives boxes", () => {
+    expect([1, 3, 45, 400].map(intervalLabel)).toEqual(["1 g", "3 g", "2 ay", "1,1 yıl"]);
+    expect([1, 2, 3, 7, 15, 16].map(boxFor)).toEqual([1, 2, 2, 3, 4, 5]);
+  });
+
   it("adds days across months and years", () => {
     expect(addDays("2026-12-30", 4)).toBe("2027-01-03");
+    expect(daysBetween("2026-12-30", "2027-01-03")).toBe(4);
   });
+
   it("lists due cards oldest first", () => {
     const cards = [{ box: 1, due: "2026-10-30", lastReviewed: null }, { box: 3, due: "2026-10-20", lastReviewed: null }, { box: 1, due: "2026-10-29", lastReviewed: null }];
     expect(dueCards(cards, today).map((c) => c.due)).toEqual(["2026-10-20", "2026-10-29"]);
+    expect(isDue(newCardState(today), today)).toBe(true);
+  });
+
+  it("migration 016 seeds FSRS memory from Leitner boxes", async () => {
+    const db = sqljsDb(await initSqlJs());
+    await db.exec("PRAGMA foreign_keys = ON");
+    for (let i = 0; i < 15; i++) await db.exec(`BEGIN;
+${MIGRATIONS[i]}
+PRAGMA user_version = ${i + 1};
+COMMIT;`);
+    await db.run("INSERT INTO document (title, file_path, file_hash) VALUES ('TCP', 'a.pdf', 'h')");
+    for (let box = 1; box <= 5; box++) {
+      await db.run("INSERT INTO annotation (document_id, page, rects, label, text) VALUES (1, 1, '[]', 'question', ?)", [`S${box}`]);
+      await db.run("INSERT INTO card_review (annotation_id, box, due, last_reviewed) VALUES (?, ?, '2026-11-01', '2026-10-20')", [box, box]);
+    }
+    expect(await migrate(db)).toBe(MIGRATIONS.length);
+    const rows = await db.all("SELECT box, stability, difficulty, reps, lapses FROM card_review ORDER BY box");
+    expect(rows.map((r) => [Number(r.box), Number(r.stability), Number(r.difficulty), Number(r.reps), Number(r.lapses)]))
+      .toEqual([[1, 1, 5, 0, 0], [2, 2, 5, 0, 0], [3, 4, 5, 0, 0], [4, 8, 5, 0, 0], [5, 16, 5, 0, 0]]);
+    const cards = await new StudyRepo(db).listCards(null, "2026-11-01");
+    expect(cards.find((c) => c.box === 4)).toMatchObject({ stability: 8, difficulty: 5 });
   });
 });
 
@@ -143,9 +213,11 @@ describe("study repo", () => {
     expect(cards.every((x) => x.box === 1 && x.due === today)).toBe(true);
     expect((await study.listCards(null, today)).find((x) => x.front === "Boş?")?.hasAnswer).toBe(false);
 
-    await study.saveReview(t, review(newCardState(today), true, today));
+    const rated = review(newCardState(today), 3, today);
+    await study.saveReview(t, rated);
     cards = await study.listCards(c, today);
-    expect(cards.find((x) => x.annotationId === t)).toMatchObject({ box: 2, due: "2026-10-31", lastReviewed: today });
+    expect(cards.find((x) => x.annotationId === t)).toEqual(expect.objectContaining(rated));
+    expect(rated).toMatchObject({ box: 2, due: "2026-11-01", reps: 1, lapses: 0 });
 
     const exam = await study.examHighlights(c);
     expect(exam.map((e) => [e.ann.text, e.doc.title, e.doc.id])).toEqual([["Sınav konusu", "Hafta 2: Katmanlar", d1]]);

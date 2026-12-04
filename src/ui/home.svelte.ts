@@ -21,7 +21,7 @@ export class Home {
   week = $state({ doneMin: 0, plannedMin: 0, highlights: 0 });
   /** Done plan minutes per weekday, Monday first. */
   weekDays = $state.raw<{ day: string; min: number }[]>([]);
-  /** Card count per Leitner box (index 0 = box 1). */
+  /** Card count per box (index 0 = box 1; box = interval band, see BOX_LIMITS). */
   boxes = $state.raw<number[]>([0, 0, 0, 0, 0]);
   /** Next "Sınav" plan item within 60 days. */
   nextExam = $state.raw<{ title: string; days: number } | null>(null);
