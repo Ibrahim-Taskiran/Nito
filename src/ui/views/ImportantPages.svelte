@@ -1,6 +1,6 @@
 <script lang="ts">
   import { FileDown, X } from "@lucide/svelte";
-  import { buildPdf, pdfFileName, type ExportImage, type ExportPage } from "../../core/exportPdf";
+  import type { ExportImage, ExportPage } from "../../core/exportPdf";
   import { labelInfo } from "../../core/labels";
   import { keysToRender, type PageSlot } from "../../core/pages";
   import IconButton from "../components/IconButton.svelte";
@@ -84,6 +84,8 @@
         });
       }
       const source = pages.some((s) => s.pdf != null) ? await reader.lib.platform.storage.read(reader.doc.filePath) : null;
+      // pdf-lib is big; load it only when the user exports.
+      const { buildPdf, pdfFileName } = await import("../../core/exportPdf");
       const bytes = await buildPdf(source, list, `${reader.doc.title} · Önemli`);
       const path = await reader.lib.platform.saveExport(pdfFileName(reader.doc.title, "onemli"), bytes);
       notice = path ? `Kaydedildi: ${path}` : null;

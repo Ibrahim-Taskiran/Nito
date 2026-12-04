@@ -3,17 +3,12 @@
   import Button from "./ui/components/Button.svelte";
   import AddProgress from "./ui/views/AddProgress.svelte";
   import LibraryView from "./ui/views/LibraryView.svelte";
-  import ReaderView from "./ui/views/ReaderView.svelte";
   import Sidebar from "./ui/views/Sidebar.svelte";
-  import AiView from "./ui/views/AiView.svelte";
   import HomeView from "./ui/views/HomeView.svelte";
-  import PlanView from "./ui/views/PlanView.svelte";
-  import NotesView from "./ui/views/NotesView.svelte";
-  import SplitView from "./ui/views/SplitView.svelte";
   import TopBar from "./ui/views/TopBar.svelte";
   import BottomNav from "./ui/views/BottomNav.svelte";
   import Logo from "./ui/views/Logo.svelte";
-  import StudyView from "./ui/views/StudyView.svelte";
+  import { view, prefetchViews } from "./ui/views/lazy";
   import type { Library } from "./ui/library.svelte";
   import { trackStudyTime } from "./ui/studyTime.svelte";
   import type { SourceFile } from "./core/library/addDocuments";
@@ -24,6 +19,7 @@
   onMount(() => {
     const off = lib.platform.onDrop(addFiles);
     const stopTracking = trackStudyTime(lib);
+    prefetchViews();
     return () => {
       stopTracking();
       void off.then((f) => f());
@@ -41,9 +37,9 @@
 </script>
 
 {#if lib.split}
-  <SplitView {lib} docs={lib.split} />
+  {#await view("split") then m}<m.default {lib} docs={lib.split} />{/await}
 {:else if lib.opened}
-  {#key lib.opened.id}<ReaderView {lib} doc={lib.opened} />{/key}
+  {#key lib.opened.id}{#await view("reader") then m}<m.default {lib} doc={lib.opened} />{/await}{/key}
 {:else if lib.counts.all === 0}
   <main class="empty">
     <div class="welcome n-card">
@@ -66,13 +62,13 @@
     {#if lib.section === "home"}
       <HomeView {lib} />
     {:else if lib.section === "plan"}
-      <PlanView {lib} />
+      {#await view("plan") then m}<m.default {lib} />{/await}
     {:else if lib.section === "study"}
-      <StudyView {lib} />
+      {#await view("study") then m}<m.default {lib} />{/await}
     {:else if lib.section === "notes"}
-      <NotesView {lib} />
+      {#await view("notes") then m}<m.default {lib} />{/await}
     {:else if lib.section === "ai" && lib.platform.ai}
-      <AiView {lib} />
+      {#await view("ai") then m}<m.default {lib} />{/await}
     {:else}
       <LibraryView {lib} {addFolder} />
     {/if}

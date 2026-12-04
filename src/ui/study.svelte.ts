@@ -1,6 +1,5 @@
 // Study Center state: review session, quiz, Cornell notes and course pack export.
 import { dueCards, isoDay, review, type Card } from "../core/study/cards";
-import { asciiName, buildCoursePack } from "../core/study/pack";
 import { buildQuiz, score, type QuizQuestion } from "../core/study/quiz";
 import { StudyRepo, type CourseProgress, type DocHighlight } from "../core/study/studyRepo";
 import type { Document, Id } from "../core/types";
@@ -130,6 +129,7 @@ export class Study {
     try {
       const { storage, name } = this.lib.platform;
       const docs = await this.repo.packDocuments(p.courseId, (rel) => storage.read(rel));
+      const { asciiName, buildCoursePack } = await import("../core/study/pack");
       const { zip, missing } = buildCoursePack(p.name, docs);
       const file = `${asciiName(p.name)}.zip`;
       const lack = missing.length ? ` (${missing.length} PDF bulunamadı)` : "";
