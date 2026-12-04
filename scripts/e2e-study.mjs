@@ -57,14 +57,25 @@ await page.getByRole("button", { name: "Hafta 5: Protokoller, sayfa 1" }).waitFo
 await shot("overview", "light");
 await shot("overview", "dark");
 
-// Review: one known, one not; both leave today's queue.
+// Review (FSRS): rate one card İyi by button, the other Tekrar by keyboard; both leave today's queue.
 await page.getByRole("button", { name: "Tekrar et" }).click();
 await page.getByRole("button", { name: "Cevabı göster" }).click();
+const rate = page.getByRole("group", { name: /Ne kadar iyi/ });
+const labels = (await rate.getByRole("button").allTextContents()).map((t) => t.replace(/\s+/g, " ").trim());
+if (labels.join(" | ") !== "Tekrar 1 g | Zor 2 g | İyi 3 g | Kolay 16 g") fail(`unexpected rating buttons: ${labels.join(" | ")}`);
 await shot("review", "light");
-await page.getByRole("button", { name: "Bildim" }).click();
-await page.getByRole("button", { name: "Cevabı göster" }).click();
-await page.getByRole("button", { name: "Bilemedim" }).click();
-await page.getByText("1 / 2 kartı bildin").waitFor().catch(() => fail("session summary missing"));
+// Phone width: four buttons wrap to 2×2, each at least 40 px and inside the screen.
+await page.setViewportSize({ width: 390, height: 844 });
+const boxes = await rate.getByRole("button").evaluateAll((bs) => bs.map((b) => b.getBoundingClientRect().toJSON()));
+if (boxes.some((r) => r.height < 40 || r.width < 40 || r.right > 390)) fail(`rating buttons too small or off-screen: ${JSON.stringify(boxes)}`);
+await page.setViewportSize({ width: 1280, height: 860 });
+await rate.getByRole("button", { name: /^İyi/ }).click();
+await page.getByRole("button", { name: "Cevabı göster" }).waitFor();
+await page.evaluate(() => document.activeElement instanceof HTMLElement && document.activeElement.blur());
+await page.keyboard.press("Space");
+await rate.waitFor({ timeout: 3000 }).catch(() => fail("Space did not reveal the answer"));
+await page.keyboard.press("1");
+await page.getByText("1 / 2 kartı hatırladın").waitFor().catch(() => fail("session summary missing"));
 await page.getByRole("button", { name: "Bitir" }).click();
 await page.waitForFunction(() => document.querySelector("[data-testid=due-count]")?.textContent === "0").catch(() => fail("due count not 0 after review"));
 

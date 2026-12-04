@@ -1,7 +1,7 @@
 <script lang="ts">
   import { ArrowRight, BookOpen, Clock, FileText, Layers, ListChecks, Package, Play } from "@lucide/svelte";
   import { onMount } from "svelte";
-  import { BOX_INTERVALS } from "../../core/study/cards";
+  import { BOX_RANGES } from "../../core/study/cards";
   import { formatStudyTime } from "../../core/study/studyTime";
   import { groupByWeek } from "../../core/week";
   import Button from "../components/Button.svelte";
@@ -22,7 +22,7 @@
   const unreadWeeks = $derived(groupByWeek(st.unread));
   const docWeeks = $derived(groupByWeek(st.docs));
   const progress = $derived(st.courseId == null ? st.progress : st.progress.filter((p) => p.courseId === st.courseId));
-  const boxes = $derived(BOX_INTERVALS.map((days, i) => ({ days, n: st.cards.filter((c) => c.box === i + 1).length })));
+  const boxes = $derived(BOX_RANGES.map((range, i) => ({ range, n: st.cards.filter((c) => c.box === i + 1).length })));
   const peak = $derived(Math.max(1, ...boxes.map((b) => b.n)));
   const totalTime = $derived([...st.times.values()].reduce((a, b) => a + b, 0));
 
@@ -74,13 +74,13 @@
         </div>
       </div>
       <div class="boxes">
-        <div class="bhead"><span class="n-label">Kutu dağılımı</span><span class="muted">Leitner</span></div>
+        <div class="bhead"><span class="n-label">Kutu dağılımı</span><span class="muted">FSRS aralıkları</span></div>
         <div class="bgrid">
           {#each boxes as b, i (i)}
             <div class="box">
               <span class="n-label">{i + 1}. kutu</span>
               <strong>{b.n}</strong>
-              <span class="muted">{b.days === 1 ? "her gün" : `${b.days} gün`}</span>
+              <span class="muted">{b.range}</span>
               <span class="mini" aria-hidden="true"><i style:width="{(b.n / peak) * 100}%"></i></span>
             </div>
           {/each}

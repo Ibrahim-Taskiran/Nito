@@ -45,7 +45,7 @@ export class StudyRepo {
   async listCards(courseId: Id | null, today: string): Promise<Card[]> {
     const [where, params] = courseWhere(courseId);
     const rows = await this.db.all(
-      `SELECT a.*, d.course_id, r.box, r.due, r.last_reviewed, ch.wrong AS ch_wrong
+      `SELECT a.*, d.course_id, r.box, r.due, r.last_reviewed, r.stability, r.difficulty, r.reps, r.lapses, ch.wrong AS ch_wrong
        FROM annotation a JOIN document d ON d.id = a.document_id
        LEFT JOIN card_review r ON r.annotation_id = a.id
        LEFT JOIN card_choice ch ON ch.annotation_id = a.id
@@ -59,7 +59,11 @@ export class StudyRepo {
       if (!face) return [];
       const state: CardState = r.due == null
         ? newCardState(today)
-        : { box: Number(r.box), due: String(r.due), lastReviewed: r.last_reviewed == null ? null : String(r.last_reviewed) };
+        : {
+          box: Number(r.box), due: String(r.due), lastReviewed: r.last_reviewed == null ? null : String(r.last_reviewed),
+          ...(r.stability == null || r.difficulty == null ? {} : { stability: Number(r.stability), difficulty: Number(r.difficulty) }),
+          reps: Number(r.reps ?? 0), lapses: Number(r.lapses ?? 0),
+        };
       return [{
         ...face, ...state,
         annotationId: a.id, documentId: a.documentId, courseId: r.course_id == null ? null : Number(r.course_id),
@@ -83,8 +87,9 @@ export class StudyRepo {
 
   async saveReview(annotationId: Id, s: CardState): Promise<void> {
     await this.db.run(
-      "INSERT OR REPLACE INTO card_review (annotation_id, box, due, last_reviewed) VALUES (?, ?, ?, ?)",
-      [annotationId, s.box, s.due, s.lastReviewed],
+      `INSERT OR REPLACE INTO card_review (annotation_id, box, due, last_reviewed, stability, difficulty, reps, lapses)
+       VALUES (?, ?, ?, ?, ?, ?, ?, ?)`,
+      [annotationId, s.box, s.due, s.lastReviewed, s.stability ?? null, s.difficulty ?? null, s.reps ?? 0, s.lapses ?? 0],
     );
   }
 

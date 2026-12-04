@@ -120,7 +120,7 @@
       <h2 id="h-due"><Layers size={20} aria-hidden={true} /> Tekrar zamanı gelen kartlar</h2>
       <div class="metric"><strong data-testid="home-due">{h.dueCount}</strong><span class="muted">kart bugün seni bekliyor</span></div>
       <p class="muted">Tanım ve Soru vurguları kart olur; unuttukça daha sık gelir.</p>
-      <div class="boxes" aria-label="Leitner kutuları">
+      <div class="boxes" aria-label="Tekrar kutuları">
         {#each boxes as n, i (i)}
           <span class="box"><small>Kutu {i < 3 ? i + 1 : "4-5"}</small><b>{n}</b></span>
         {/each}

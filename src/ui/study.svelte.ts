@@ -1,5 +1,6 @@
 // Study Center state: review session, quiz, Cornell notes and course pack export.
 import { dueCards, isoDay, review, type Card } from "../core/study/cards";
+import type { Rating } from "../core/study/fsrs";
 import { buildQuiz, score, type QuizQuestion } from "../core/study/quiz";
 import { StudyRepo, type CourseProgress, type DocHighlight } from "../core/study/studyRepo";
 import type { Document, Id } from "../core/types";
@@ -82,14 +83,22 @@ export class Study {
     if (this.session) this.session.revealed = true;
   }
 
-  async answer(correct: boolean): Promise<void> {
+  #rating = false;
+
+  /** Rates the shown card (1 Tekrar … 4 Kolay); ignores repeats while saving. */
+  async answer(rating: Rating): Promise<void> {
     const s = this.session;
     const c = this.card;
-    if (!s || !c) return;
-    await this.repo.saveReview(c.annotationId, review(c, correct, this.today));
-    if (correct) s.right++;
-    s.index++;
-    s.revealed = false;
+    if (!s || !c || !s.revealed || this.#rating) return;
+    this.#rating = true;
+    try {
+      await this.repo.saveReview(c.annotationId, review(c, rating, this.today));
+      if (rating > 1) s.right++;
+      s.index++;
+      s.revealed = false;
+    } finally {
+      this.#rating = false;
+    }
   }
 
   async endReview(): Promise<void> {
