@@ -39,7 +39,10 @@ export async function chat(
   const res = await reach(fetch, `${base}/api/chat`, {
     method: "POST",
     headers: { "Content-Type": "application/json" },
-    body: JSON.stringify({ model: opts.model, messages: opts.messages, stream: true, options: { num_ctx: opts.numCtx ?? 8192, temperature: 0.2 } }),
+    body: JSON.stringify({
+      model: opts.model, messages: opts.messages, stream: true, format: opts.schema,
+      options: { num_ctx: opts.numCtx ?? 8192, temperature: 0.2 },
+    }),
     signal: opts.signal,
   });
   if (!res.ok || !res.body) throw new Error(`Ollama hatası (${res.status}): ${await res.text().catch(() => "")}`);

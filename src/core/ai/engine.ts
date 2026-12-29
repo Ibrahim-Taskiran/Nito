@@ -8,6 +8,8 @@ export interface ChatOptions {
   messages: ChatMessage[];
   onToken?: (t: string) => void;
   signal?: AbortSignal;
+  /** JSON schema the answer must follow. */
+  schema?: object;
 }
 
 export interface Engine {
@@ -40,7 +42,7 @@ export async function* lines(body: ReadableStream<Uint8Array>): AsyncGenerator<s
   let buf = "";
   try {
     for (;;) {
-      const { value, done } = await reader.read();
+      const { value, done } = await reader.read().catch((e) => { throw new EngineDown(e); });
       if (done) break;
       buf += dec.decode(value, { stream: true });
       let nl: number;
@@ -70,6 +72,8 @@ export async function* sse(body: ReadableStream<Uint8Array>): AsyncGenerator<str
 export interface Endpoint {
   url: string;
   key: string;
+  /** The graphics card failed in this session; the built-in engine answers on the CPU. */
+  gpuFailed?: boolean;
 }
 
 /** Streams a chat answer from an OpenAI-compatible server (llama-server). */
@@ -77,7 +81,10 @@ export async function openAiChat(fetch: Fetch, ep: Endpoint, opts: ChatOptions):
   const res = await reach(fetch, `${ep.url}/v1/chat/completions`, {
     method: "POST",
     headers: { "Content-Type": "application/json", Authorization: `Bearer ${ep.key}` },
-    body: JSON.stringify({ messages: opts.messages, stream: true, temperature: 0.2 }),
+    body: JSON.stringify({
+      messages: opts.messages, stream: true, temperature: 0.2,
+      ...(opts.schema && { response_format: { type: "json_schema", json_schema: { schema: opts.schema } } }),
+    }),
     signal: opts.signal,
   });
   if (!res.ok || !res.body) throw new Error(`Yapay zekâ hatası (${res.status}): ${await res.text().catch(() => "")}`);

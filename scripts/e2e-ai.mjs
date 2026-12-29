@@ -1,5 +1,6 @@
 // E2E: side-by-side reader, AI screen (built-in engine setup card with progress/cancel, chat, citation opens
-// the page, summary, settings switch/delete), Ollama-only down state, low disk, and no AI on a phone.
+// the page, summary, settings switch/delete), update from an older version and the graphics card switch,
+// Ollama-only down state, low disk, and no AI on a phone.
 // Needs the dev server. NITO_URL picks it. The built-in engine is faked in the web build; its server is mocked,
 // or real when NITO_AI_URL (+ NITO_AI_KEY) points at a running llama-server.
 import { chromium } from "@playwright/test";
@@ -215,6 +216,23 @@ async function freshPage(opts, fake) {
   await p.getByRole("button", { name: /Hafta 5/ }).first().waitFor();
   return p;
 }
+
+// ---- files from an older Nito: still usable, "Güncelle" fetches the new ones; graphics card switch with its fallback note
+const old = await freshPage({}, { installed: ["fast"], outdated: true, gpuFailed: true });
+await old.getByRole("button", { name: "Yapay zekâ" }).click();
+await old.getByRole("heading", { name: "Notlarla sohbet" }).waitFor();
+await old.getByText("Yapay zekânın yeni sürümü var").waitFor();
+await old.screenshot({ path: "docs/screenshots/ai-update-light.png" });
+await old.getByRole("button", { name: /^Güncelle/ }).click();
+await old.getByText(/indiriliyor/).first().waitFor();
+await old.getByRole("heading", { name: "Notlarla sohbet" }).waitFor({ timeout: 10_000 });
+if (await old.getByText("Yapay zekânın yeni sürümü var").count()) await fail("update notice should be gone after the update");
+const gpu = old.getByRole("checkbox", { name: /Ekran kartını kullan/ });
+await old.getByText("Ekran kartı bu açılışta çalışmadı").waitFor();
+await gpu.uncheck();
+await old.getByText("Yanıtlar çok daha hızlı gelir").waitFor();
+await old.close();
+console.log("update: old files work, Güncelle downloads, graphics card switch and fallback note");
 
 // ---- no built-in engine (other OS / browser) and no Ollama: the Ollama help card
 const down = await freshPage({});

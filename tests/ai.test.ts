@@ -93,7 +93,7 @@ describe("prompts", () => {
   it("chat prompt lists sources with pages and ends with the question", () => {
     const hits = [{ chunk: ch("TCP metni", 4, "Hafta 3"), score: 2 }];
     const m = chatPrompt("TCP nedir?", hits, [{ role: "user", content: "eski" }]);
-    expect(m[0].content).toContain("(1) Hafta 3, s. 4\nTCP metni");
+    expect(m[0].content).toContain("Hafta 3 [s. 4]\nTCP metni");
     expect(m[0].content).toContain("[s. N]");
     expect(m.at(-1)).toEqual({ role: "user", content: "TCP nedir?" });
     expect(m).toHaveLength(3);
@@ -103,6 +103,7 @@ describe("prompts", () => {
       { text: "TCP güvenilir " }, { page: 4, label: "s. 4" }, { text: ". UDP değil " },
       { page: 2, label: "s. 2" }, { page: 3, label: "s. 3" },
     ]);
+    expect(parseCitations("[LRU: s. 4]")).toEqual([{ page: 4, label: "s. 4", title: "LRU" }]);
     expect(parseCitations("kaynak yok [1]")).toEqual([{ text: "kaynak yok [1]" }]);
     expect(parseCitations("el sıkışma [Hafta 5: Tasima, s. 1].")).toEqual([
       { text: "el sıkışma " }, { page: 1, label: "s. 1", title: "Hafta 5: Tasima" }, { text: "." },
@@ -211,6 +212,28 @@ describe("built-in engine client (llama-server, OpenAI API)", () => {
     expect(url).toBe("http://127.0.0.1:5000/v1/chat/completions");
     expect((init?.headers as Record<string, string>).Authorization).toBe("Bearer secret");
     expect(JSON.parse(String(init?.body))).toMatchObject({ stream: true, messages: [{ role: "user", content: "selam" }] });
+  });
+  it("holds the answer to a JSON schema only when asked", async () => {
+    const bodies: Record<string, unknown>[] = [];
+    const f: Fetch = async (_u, i) => {
+      bodies.push(JSON.parse(String(i?.body)));
+      return new Response(events("[DONE]"));
+    };
+    await openAiChat(f, ep, { messages: [], schema: { type: "object" } });
+    await openAiChat(f, ep, { messages: [] });
+    expect(bodies[0].response_format).toEqual({ type: "json_schema", json_schema: { schema: { type: "object" } } });
+    expect(bodies[1]).not.toHaveProperty("response_format");
+  });
+  it("reports the engine down when it crashes in the middle of an answer", async () => {
+    let sent = false;
+    const f: Fetch = async () => new Response(new ReadableStream({
+      pull(c) {
+        if (sent) return c.error(new TypeError("network error"));
+        sent = true;
+        c.enqueue(new TextEncoder().encode(`data: ${JSON.stringify({ choices: [{ delta: { content: "Mer" } }] })}\n`));
+      },
+    }));
+    await expect(openAiChat(f, ep, { messages: [] })).rejects.toBeInstanceOf(EngineDown);
   });
   it("surfaces HTTP and stream errors", async () => {
     const denied: Fetch = async () => new Response("Invalid API Key", { status: 401 });

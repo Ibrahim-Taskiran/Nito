@@ -17,7 +17,7 @@ export const tauriAi: AiHost = {
       return invoke<AiStatus>("ai_setup", { model, onProgress: ch });
     },
     cancelSetup: () => invoke("ai_cancel_setup"),
-    start: (model) => invoke<Endpoint>("ai_start", { model }),
+    start: (model, gpu) => invoke<Endpoint>("ai_start", { model, gpu }),
     stop: () => invoke("ai_stop"),
     remove: (model) => invoke<AiStatus>("ai_delete", { model }),
   },

@@ -33,7 +33,7 @@ const result = await page.evaluate(async (want) => {
   const model = want ?? st.models.find((m) => m.installed)?.id;
   if (!model) return { error: "no model installed", st };
   const t0 = performance.now();
-  const ep = await tauriAi.builtin.start(model);
+  const ep = await tauriAi.builtin.start(model, true);
   const startMs = performance.now() - t0;
   let tokens = 0;
   const t1 = performance.now();
@@ -43,12 +43,12 @@ const result = await page.evaluate(async (want) => {
   });
   // Another host must be refused by the http plugin scope.
   const blocked = await tauriAi.fetch("https://example.com/").then(() => false, () => true);
-  return { model, st, url: ep.url, startMs, chatMs: performance.now() - t1, tokens, answer, blocked };
+  return { model, st, url: ep.url, gpuFailed: ep.gpuFailed, startMs, chatMs: performance.now() - t1, tokens, answer, blocked };
 }, process.env.NITO_AI_MODEL ?? null);
 if (result.error) fail(`${result.error} ${JSON.stringify(result.st)}`);
 const running = servers();
 console.log(`status: ram ${(result.st.ramBytes / 2 ** 30).toFixed(1)} GB, free ${(result.st.freeBytes / 2 ** 30).toFixed(1)} GB, installed ${result.st.models.filter((m) => m.installed).map((m) => m.id)}`);
-console.log(`start ${result.model} at ${result.url} in ${(result.startMs / 1000).toFixed(1)} s; ${result.tokens} streamed pieces in ${(result.chatMs / 1000).toFixed(1)} s`);
+console.log(`start ${result.model} at ${result.url} in ${(result.startMs / 1000).toFixed(1)} s${result.gpuFailed ? " (graphics card failed, on the CPU)" : ""}; ${result.tokens} streamed pieces in ${(result.chatMs / 1000).toFixed(1)} s`);
 console.log(`answer: ${result.answer.replace(/\s+/g, " ").slice(0, 400)}`);
 if (!result.answer.trim() || result.tokens < 3) fail("no streamed answer");
 if (!result.blocked) fail("http scope should refuse other hosts");
