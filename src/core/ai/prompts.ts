@@ -25,14 +25,15 @@ export function summaryPrompt(title: string, pages: string[], budget = SUMMARY_B
   ];
 }
 
+/** Carries the exact citation tag: with "(1) Title, s. 4" small models cited the list number. */
 const sourceLabel = (c: Chunk): string =>
   c.source === "transcript" ? `${c.title}, ders kaydı [kayıt ${formatTimestamp(c.at ?? 0)}]`
-  : c.page != null ? `${c.title}, s. ${c.page}` : `${c.title} (${c.source === "note" ? "not" : "vurgu"})`;
+  : c.page != null ? `${c.title} [s. ${c.page}]` : `${c.title} (${c.source === "note" ? "not" : "vurgu"})`;
 
 /** "Chat with notes": retrieved chunks first, then the question. */
 export function chatPrompt(question: string, hits: Hit[], history: ChatMessage[] = []): ChatMessage[] {
   const context = hits.length
-    ? hits.map((h, i) => `(${i + 1}) ${sourceLabel(h.chunk)}\n${h.chunk.text}`).join("\n\n")
+    ? hits.map((h) => `${sourceLabel(h.chunk)}\n${h.chunk.text}`).join("\n\n")
     : "(İlgili kaynak bulunamadı.)";
   return [
     {
@@ -52,11 +53,11 @@ export type Segment = { text: string } | { page: number; label: string; title?: 
 
 /**
  * Splits an answer into plain text and [s. N] citations. Also takes "[s.N]", "[S. 3, 4]"
- * and "[Hafta 3, s. 4]" (small models copy the source label; the title then picks the document).
+ * and "[Hafta 3, s. 4]" or "[Hafta 3: s. 4]" (small models copy the source label; the title then picks the document).
  */
 export function parseCitations(answer: string): Segment[] {
   const out: Segment[] = [];
-  const re = /\[(?:([^[\]\n]{1,80}?),\s*)?s\.?\s*(\d+(?:\s*[,–-]\s*\d+)*)\s*\]|\[\s*kay[ıi]t\s*((?:\d+:)?\d{1,2}:\d{2})\s*\]/giu;
+  const re = /\[(?:([^[\]\n]{1,80}?)[,:]\s*)?s\.?\s*(\d+(?:\s*[,–-]\s*\d+)*)\s*\]|\[\s*kay[ıi]t\s*((?:\d+:)?\d{1,2}:\d{2})\s*\]/giu;
   let last = 0;
   for (const m of answer.matchAll(re)) {
     if (m.index > last) out.push({ text: answer.slice(last, m.index) });

@@ -7,12 +7,16 @@ export interface AiModelState {
   id: BuiltinModel;
   sizeBytes: number;
   installed: boolean;
+  /** Only the older model file is there; it works until the update is downloaded. */
+  outdated: boolean;
 }
 
 export interface AiStatus {
   /** False where no engine build exists for this OS. */
   supported: boolean;
   hasBinary: boolean;
+  /** Only the CPU engine of an earlier Nito version is there. */
+  engineOutdated: boolean;
   models: AiModelState[];
   running: BuiltinModel | null;
   /** 0 when unknown. */
@@ -25,8 +29,8 @@ export interface BuiltinEngine {
   status(): Promise<AiStatus>;
   setup(model: BuiltinModel, onProgress: (p: SetupProgress) => void): Promise<AiStatus>;
   cancelSetup(): Promise<void>;
-  /** Starts (or reuses) the server for `model`. */
-  start(model: BuiltinModel): Promise<Endpoint>;
+  /** Starts (or reuses) the server for `model`; `gpu` allows the graphics card. */
+  start(model: BuiltinModel, gpu: boolean): Promise<Endpoint>;
   stop(): Promise<void>;
   remove(model: BuiltinModel): Promise<AiStatus>;
 }

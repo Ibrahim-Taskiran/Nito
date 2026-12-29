@@ -2,7 +2,7 @@
   import { Settings } from "@lucide/svelte";
   import { onMount, tick } from "svelte";
   import type { Hit } from "../../core/ai/bm25";
-  import { BUILTIN_MODELS, formatGb, modelName, type BuiltinModel } from "../../core/ai/builtin";
+  import { BUILTIN_MODELS, SUGGESTED_MODEL, formatGb, modelName, type BuiltinModel } from "../../core/ai/builtin";
     import Button from "../components/Button.svelte";
   import AiAnswer from "./AiAnswer.svelte";
   import AiCardsPanel from "./AiCardsPanel.svelte";
@@ -27,10 +27,15 @@
   const need = $derived(ai.installed.includes(choice) ? 0 : size(choice) + (ai.builtin?.hasBinary ? 0 : 100 * 1024 ** 2));
   const lowDisk = $derived(!!ai.builtin?.freeBytes && need > 0 && ai.builtin.freeBytes < need);
   const pct = $derived(ai.progress?.total ? Math.round((ai.progress.received / ai.progress.total) * 100) : 0);
+  /** Settings show the download progress. */
+  function update() {
+    settings = true;
+    void ai.install(ai.builtinModel);
+  }
   const open = $derived(ai.status === "ready" || ai.status === "failed" || ai.status === "starting" || (ai.status === "installing" && settings));
 
   onMount(() => {
-    void ai.init().then(() => (choice = ai.installed.length ? ai.builtinModel : ai.suggested));
+    void ai.init().then(() => (choice = ai.installed.length ? ai.builtinModel : SUGGESTED_MODEL));
   });
 
 
@@ -77,7 +82,7 @@
         <input type="radio" name="ai-model" value={m.id} bind:group={choice} />
         <span class="ctext">
           <span><strong>{m.name}</strong> · {formatGb(size(m.id))}</span>
-          {#if m.id === ai.suggested}<span class="badge">Bu bilgisayar için önerilen</span>{/if}
+          {#if m.id === SUGGESTED_MODEL}<span class="badge">Önerilen</span>{/if}
           <span class="detail">{m.detail}. {m.ramGb} GB RAM ile rahat çalışır.</span>
         </span>
       </label>
@@ -146,6 +151,14 @@
             </li>
           {/each}
         </ul>
+        {#if !ai.builtin?.engineOutdated}
+          <label class="choice">
+            <input type="checkbox" checked={ai.gpu} disabled={!!ai.busy || ai.status === "installing" || ai.status === "starting"} onchange={(e) => ai.setGpu(e.currentTarget.checked)} />
+            <span class="ctext"><strong>Ekran kartını kullan</strong>
+              <span class="detail">{ai.gpuFailed ? "Ekran kartı bu açılışta çalışmadı; yanıtları işlemci veriyor. Nito yeniden açılınca tekrar denenir." : "Yanıtlar çok daha hızlı gelir. Sorun çıkarsa Nito kendiliğinden işlemciye geçer."}</span>
+            </span>
+          </label>
+        {/if}
         {#if ai.status === "installing"}{@render progressRow()}{/if}
         {#if ai.builtin?.freeBytes}<p class="disk">Boş alan: {formatGb(ai.builtin.freeBytes)}</p>{/if}
       {/if}
@@ -197,6 +210,12 @@
   {:else}
     {#if ai.restricted}
       <p class="note">Not: {ai.model} ticari kullanıma açık lisanslı değil ya da sohbet modeli değil; kişisel deneme için uygundur. Önerilen: qwen2.5:7b.</p>
+    {/if}
+    {#if ai.updateBytes != null}
+      <p class="note update" role="status">
+        <span>Yapay zekânın yeni sürümü var: ekran kartında çok daha hızlı çalışır.</span>
+        <Button disabled={!!ai.busy} onclick={update}>Güncelle ({ai.updateBytes ? formatGb(ai.updateBytes) : "30 MB"})</Button>
+      </p>
     {/if}
     {#if ai.error}<p class="error" role="alert">{ai.error}</p>{/if}
     <div class="cols">
@@ -289,6 +308,7 @@
   .text { white-space: pre-wrap; line-height: 1.55; margin-top: 12px; overflow: auto; }
   .msg, .phase, .saved { color: var(--text-2); margin: 8px 0; }
   .note { margin: 0; padding: 8px 12px; border-radius: var(--radius-sm); background: var(--accent-soft); color: var(--text); font-size: 13px; }
+  .update { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }
   .error { margin: 0; color: var(--danger); }
   .log { flex: 1; overflow: auto; display: flex; flex-direction: column; gap: 10px; min-height: 160px; }
   .turn { white-space: pre-wrap; line-height: 1.55; padding: 12px 14px; border-radius: var(--radius); }

@@ -11,6 +11,19 @@ export type DraftCard =
   | { kind: "term"; term: string; definition: string; page: number }
   | { kind: "mc"; question: string; answer: string; wrong: string[]; page: number };
 
+const object = (properties: Record<string, object>) => ({ type: "object", properties, required: Object.keys(properties), additionalProperties: false });
+const text = { type: "string" };
+const pageNo = { type: "integer" };
+
+/** The JSON the engine is held to; small models otherwise drop a bracket now and then. */
+export const CARDS_SCHEMA = object({
+  cards: { type: "array", maxItems: 10, items: object({ term: text, definition: text, page: pageNo }) },
+  questions: {
+    type: "array", maxItems: 6,
+    items: object({ question: text, answer: text, wrong: { type: "array", items: text, minItems: 3, maxItems: 3 }, page: pageNo }),
+  },
+});
+
 /** Pages `from..to` (1-based, inclusive) as "[s. N] text", each page an equal share of `budget`. */
 export function pageRangeText(pages: readonly string[], from: number, to: number, budget = CARDS_BUDGET): string {
   const range = pages.slice(from - 1, to).map(squash);

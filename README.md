@@ -105,8 +105,9 @@ Her şey cihazında, internetsiz çalışır.
 - Sohbet, ders kaydının dökümünü de kaynak gösterir: [kayıt 12:40]. Tıklayınca ses o andan çalar.
 - **Slayttan kart üret:** seçtiğin sayfalardan tanım kartları ve çoktan seçmeli sorular; kaydetmeden önce düzenlersin.
 - **Kurulum gerekmez.** "Yapay zekâyı kur" düğmesi motoru ve modeli indirir:
-  - Hızlı: Qwen3-4B, 2,3 GB
+  - Hızlı: Qwen3.5-4B, 2,6 GB
   - Kaliteli: Qwen3-8B, 4,7 GB
+- Ekran kartı varsa onu kullanır (Vulkan), yoksa ya da sorun çıkarırsa işlemciyle çalışır. Ayarlardan kapatılabilir.
 - Her şey bilgisayarda çalışır, belgeler hiçbir sunucuya gitmez.
 - Mobilde yapay zekâ bölümü yoktur.
 

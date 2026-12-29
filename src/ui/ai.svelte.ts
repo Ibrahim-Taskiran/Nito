@@ -1,10 +1,10 @@
 // AI screen state: engine (built-in llama.cpp or the user's Ollama), setup, summary and chat with course texts.
 import { Bm25, type Hit } from "../core/ai/bm25";
-import { suggestModel, type BuiltinModel } from "../core/ai/builtin";
+import { SUGGESTED_MODEL, type BuiltinModel } from "../core/ai/builtin";
 import { buildCorpus } from "../core/ai/corpus";
 import { EngineDown, openAiEngine, type Engine } from "../core/ai/engine";
 import { isPermissive, listModels, ollamaEngine, pickModel } from "../core/ai/ollama";
-import { cardsPrompt, parseCards, type DraftCard } from "../core/ai/cards";
+import { CARDS_SCHEMA, cardsPrompt, parseCards, type DraftCard } from "../core/ai/cards";
 import { chatPrompt, cleanAnswer, resolveCitation, resolveTranscript, summaryPrompt, type ChatMessage } from "../core/ai/prompts";
 import { formatTimestamp } from "../core/recording";
 import { toRecording } from "../core/repo";
@@ -19,6 +19,7 @@ import { loadRate } from "./playback";
 const MODEL_KEY = "nito.ai.model";
 const ENGINE_KEY = "nito.ai.engine";
 const BUILTIN_KEY = "nito.ai.builtinModel";
+const GPU_KEY = "nito.ai.gpu";
 const TOP_K = 5;
 
 export interface Turn {
@@ -51,6 +52,10 @@ export class Ai {
   engineKind = $state<"builtin" | "ollama">("builtin");
   builtin = $state<AiStatus | null>(null);
   builtinModel = $state<BuiltinModel>("fast");
+  /** "Ekran kartını kullan": the built-in engine may run on the graphics card. */
+  gpu = $state(load(GPU_KEY) !== "off");
+  /** The graphics card failed in this session, so the CPU answers. */
+  gpuFailed = $state(false);
   progress = $state<SetupProgress | null>(null);
   /** Why setup, start or a settings action failed (Turkish). */
   setupError = $state<string | null>(null);
@@ -90,11 +95,14 @@ export class Ai {
   get restricted(): boolean {
     return this.engineKind === "ollama" && this.model != null && !isPermissive(this.model);
   }
-  get suggested(): BuiltinModel {
-    return suggestModel(this.builtin?.ramBytes ?? 0);
-  }
   get installed(): BuiltinModel[] {
     return this.builtin?.models.filter((m) => m.installed).map((m) => m.id) ?? [];
+  }
+  /** Size of the model update to offer, 0 when only the engine is old, null when all is current. */
+  get updateBytes(): number | null {
+    if (this.engineKind !== "builtin" || !this.builtin) return null;
+    const model = this.builtin.models.find((m) => m.id === this.builtinModel && m.outdated);
+    return model ? model.sizeBytes : this.builtin.engineOutdated ? 0 : null;
   }
   get canAnswer(): boolean {
     return this.status === "ready" && (this.engineKind === "builtin" || this.model != null);
@@ -155,7 +163,7 @@ export class Ai {
     }
     const saved = load(BUILTIN_KEY) as BuiltinModel | null;
     const pick = (saved && this.installed.includes(saved) ? saved : null) ?? st.running ?? this.installed[0];
-    this.builtinModel = pick ?? this.suggested;
+    this.builtinModel = pick ?? SUGGESTED_MODEL;
     if (st.hasBinary && pick) await this.startBuiltin(pick);
     else this.status = "setup";
   }
@@ -172,7 +180,9 @@ export class Ai {
     this.status = "starting";
     this.setupError = null;
     try {
-      this.engine = openAiEngine(this.host.fetch, await this.host.builtin!.start(model));
+      const ep = await this.host.builtin!.start(model, this.gpu);
+      this.engine = openAiEngine(this.host.fetch, ep);
+      this.gpuFailed = !!ep.gpuFailed;
       save(BUILTIN_KEY, model);
       this.status = "ready";
     } catch (e) {
@@ -239,7 +249,7 @@ export class Ai {
       const other = this.installed[0];
       if (other) await this.startBuiltin(other);
       else {
-        this.builtinModel = this.suggested;
+        this.builtinModel = SUGGESTED_MODEL;
         this.status = "setup";
       }
     }
@@ -263,6 +273,13 @@ export class Ai {
     const pick = this.installed.includes(this.builtinModel) ? this.builtinModel : this.installed[0];
     if (pick) await this.startBuiltin(pick);
     else this.status = "setup";
+  }
+
+  /** Settings: allow or forbid the graphics card; restarts the engine. */
+  async setGpu(on: boolean): Promise<void> {
+    this.gpu = on;
+    save(GPU_KEY, on ? "on" : "off");
+    await this.startBuiltin(this.builtinModel);
   }
 
   setModel(m: string): void {
@@ -290,13 +307,14 @@ export class Ai {
     try {
       await fn(engine, this.abort.signal);
     } catch (e) {
+      if (this.abort.signal.aborted) return;
       if (e instanceof EngineDown) {
         if (engine.kind === "builtin") {
           // The built-in server stopped (sleep, crash): start it again for the next try.
           this.error = "Yapay zekâ motoru durmuştu; yeniden başlatıldı. Lütfen tekrar dene.";
           void this.startBuiltin(this.builtinModel);
         } else this.status = "down";
-      } else if (!this.abort.signal.aborted) this.error = errText(e);
+      } else this.error = errText(e);
     } finally {
       this.busy = null;
       this.phase = "";
@@ -439,6 +457,7 @@ export class Ai {
       let n = 0;
       const answer = await engine.chat({
         messages: cardsPrompt(doc.title, pages, from, to),
+        schema: CARDS_SCHEMA,
         signal,
         onToken: (t) => {
           n += t.length;
