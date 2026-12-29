@@ -1,6 +1,6 @@
 // AI screen state: engine (built-in llama.cpp or the user's Ollama), setup, summary and chat with course texts.
 import { Bm25, type Hit } from "../core/ai/bm25";
-import { suggestModel, type BuiltinModel } from "../core/ai/builtin";
+import { SUGGESTED_MODEL, type BuiltinModel } from "../core/ai/builtin";
 import { buildCorpus } from "../core/ai/corpus";
 import { EngineDown, openAiEngine, type Engine } from "../core/ai/engine";
 import { isPermissive, listModels, ollamaEngine, pickModel } from "../core/ai/ollama";
@@ -95,9 +95,6 @@ export class Ai {
   get restricted(): boolean {
     return this.engineKind === "ollama" && this.model != null && !isPermissive(this.model);
   }
-  get suggested(): BuiltinModel {
-    return suggestModel(this.builtin?.ramBytes ?? 0);
-  }
   get installed(): BuiltinModel[] {
     return this.builtin?.models.filter((m) => m.installed).map((m) => m.id) ?? [];
   }
@@ -166,7 +163,7 @@ export class Ai {
     }
     const saved = load(BUILTIN_KEY) as BuiltinModel | null;
     const pick = (saved && this.installed.includes(saved) ? saved : null) ?? st.running ?? this.installed[0];
-    this.builtinModel = pick ?? this.suggested;
+    this.builtinModel = pick ?? SUGGESTED_MODEL;
     if (st.hasBinary && pick) await this.startBuiltin(pick);
     else this.status = "setup";
   }
@@ -252,7 +249,7 @@ export class Ai {
       const other = this.installed[0];
       if (other) await this.startBuiltin(other);
       else {
-        this.builtinModel = this.suggested;
+        this.builtinModel = SUGGESTED_MODEL;
         this.status = "setup";
       }
     }

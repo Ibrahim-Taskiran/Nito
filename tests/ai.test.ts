@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { Bm25 } from "../src/core/ai/bm25";
 import { buildCorpus } from "../src/core/ai/corpus";
-import { formatGb, suggestModel } from "../src/core/ai/builtin";
+import { formatGb } from "../src/core/ai/builtin";
 import { EngineDown, openAiChat, sse, type Fetch } from "../src/core/ai/engine";
 import { chat, isCoder, isPermissive, isResearchOnly, listModels, pickModel } from "../src/core/ai/ollama";
 import { chatPrompt, cleanAnswer, emphasis, parseCitations, resolveCitation, summaryPrompt } from "../src/core/ai/prompts";
@@ -241,10 +241,7 @@ describe("built-in engine client (llama-server, OpenAI API)", () => {
     const bad: Fetch = async () => new Response(events(JSON.stringify({ error: { message: "context too long" } })));
     await expect(openAiChat(bad, ep, { messages: [] })).rejects.toThrow("context too long");
   });
-  it("suggests a model from RAM and formats sizes in Turkish", () => {
-    expect(suggestModel(8 * 1024 ** 3)).toBe("fast");
-    expect(suggestModel(0)).toBe("fast");
-    expect(suggestModel(16 * 1024 ** 3)).toBe("quality");
+  it("formats sizes in Turkish", () => {
     expect(formatGb(2_497_281_120)).toBe("2,3 GB");
   });
 });

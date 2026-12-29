@@ -97,9 +97,9 @@ if (!realUrl) {
 await page.getByRole("button", { name: "Yapay zekâ" }).click();
 const setup = page.getByRole("region", { name: "Yapay zekâyı kur" });
 await setup.waitFor();
-const suggested = await setup.locator(".choice", { hasText: "Bu bilgisayar için önerilen" }).innerText();
-if (!suggested.includes("Kaliteli")) await fail(`16 GB RAM should suggest Kaliteli, got ${suggested}`);
-if (!(await setup.getByText(/Gereken alan: 4,8 GB/).count())) await fail("setup card should show the space it needs");
+const suggested = await setup.locator(".choice", { hasText: "Önerilen" }).innerText();
+if (!suggested.includes("Hızlı")) await fail(`Hızlı should be suggested, got ${suggested}`);
+if (!(await setup.getByText(/Gereken alan: 2,7 GB/).count())) await fail("setup card should show the space it needs");
 for (const b of await setup.locator(".choice, button").all()) {
   const h = (await b.boundingBox())?.height ?? 0;
   if (h < 40) await fail(`setup targets must be 40px, got ${h}`);
@@ -109,7 +109,7 @@ await setup.getByRole("button", { name: "İndir ve kur" }).click();
 await setup.getByText(/indiriliyor/).first().waitFor();
 await setup.getByRole("button", { name: "İptal" }).click();
 await setup.getByRole("alert").filter({ hasText: "İndirme iptal edildi." }).waitFor();
-console.log("setup: Kaliteli suggested, disk note, progress shown, cancel works");
+console.log("setup: Hızlı suggested, disk note, progress shown, cancel works");
 await setup.getByText("Hızlı", { exact: true }).click();
 await setup.getByRole("button", { name: "İndir ve kur" }).click();
 await page.getByRole("heading", { name: "Notlarla sohbet" }).waitFor({ timeout: 10_000 });

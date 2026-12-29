@@ -12,13 +12,13 @@ export interface BuiltinModelInfo {
 /** Both Apache-2.0, so they may ship with a paid app. */
 export const BUILTIN_MODELS: readonly BuiltinModelInfo[] = [
   { id: "fast", name: "Hızlı", detail: "Qwen3.5 4B · daha az bellek, daha hızlı yanıt", ramGb: 8 },
-  { id: "quality", name: "Kaliteli", detail: "Qwen3 8B · daha iyi özet, daha yavaş", ramGb: 16 },
+  { id: "quality", name: "Kaliteli", detail: "Qwen3 8B · daha büyük ama önceki nesil, daha yavaş", ramGb: 16 },
 ];
 
 const GB = 1024 ** 3;
 
-/** "Kaliteli" from 16 GB RAM up (and when RAM is unknown, the safe "Hızlı"). */
-export const suggestModel = (ramBytes: number): BuiltinModel => (ramBytes >= 15 * GB ? "quality" : "fast");
+/** Suggested on every PC: in a Turkish lecture test the newer 4B made fewer mistakes than the 8B, about six times faster on a 6 GB card. */
+export const SUGGESTED_MODEL: BuiltinModel = "fast";
 
 /** 2497281120 -> "2,3 GB" */
 export const formatGb = (bytes: number): string =>

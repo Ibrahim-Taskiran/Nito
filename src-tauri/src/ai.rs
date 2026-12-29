@@ -35,6 +35,8 @@ pub struct ModelSpec {
     sha256: &'static str,
     /// Extra llama-server flags for this model.
     args: &'static [&'static str],
+    /// More flags on the graphics card.
+    gpu_args: &'static [&'static str],
     /// File name of the model this one replaced; it keeps working until the update is downloaded.
     old_file: Option<&'static str>,
 }
@@ -50,6 +52,7 @@ pub const MODELS: [ModelSpec; 2] = [
         bytes: 2_740_937_888,
         sha256: "00fe7986ff5f6b463e62455821146049db6f9313603938a70800d1fb69ef11a4",
         args: &["--reasoning", "off"],
+        gpu_args: &[],
         old_file: Some("Qwen3-4B-Instruct-2507-Q4_K_M.gguf"),
     },
     ModelSpec {
@@ -59,6 +62,8 @@ pub const MODELS: [ModelSpec; 2] = [
         bytes: 5_027_783_488,
         sha256: "d98cdcbd03e17ce47681435b5150e34c1417f50b5c0019dd560e4882c5745785",
         args: &["--reasoning-budget", "0"],
+        // A smaller cache leaves room for more layers in 6 GB: 8.6 -> 11.3 tokens/s on an RTX 3060 Laptop.
+        gpu_args: &["-ctk", "q8_0", "-ctv", "q8_0"],
         old_file: None,
     },
 ];
@@ -280,9 +285,7 @@ fn server_args(m: &ModelSpec, gpu: bool) -> Vec<&'static str> {
     // --cache-ram 0: the default keeps up to 8 GB of old prompts in RAM; follow-up questions do not need it.
     let mut a = vec!["-c", CONTEXT, "-np", "1", "--no-webui", "--cache-ram", "0"];
     a.extend(m.args);
-    if !gpu {
-        a.extend(["--device", "none"]);
-    }
+    a.extend(if gpu { m.gpu_args } else { &["--device", "none"] });
     a
 }
 
@@ -642,8 +645,8 @@ mod tests {
     #[test]
     fn cpu_only_runs_turn_the_graphics_card_off() {
         let m = spec("quality").unwrap();
-        assert!(!server_args(m, true).contains(&"--device"));
-        assert!(server_args(m, false).ends_with(&["--device", "none"]));
+        assert!(server_args(m, true).ends_with(m.gpu_args) && !server_args(m, true).contains(&"--device"));
+        assert!(server_args(m, false).ends_with(&["--device", "none"]) && !server_args(m, false).contains(&"-ctk"));
         assert!(m.args.iter().all(|a| server_args(m, true).contains(a)));
     }
 

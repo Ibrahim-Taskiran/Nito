@@ -2,6 +2,16 @@
 
 Newest entry first. Each entry records: what was finished, the files touched, the commit, what is half done, the next step and any problems.
 
+## 2026-12-29 (20) — Built-in AI runs on the graphics card, Qwen3.5-4B as the fast model
+- **Engine:** llama.cpp b13368 Vulkan replaces the b11849 CPU build (`src-tauri/src/ai.rs`). Start order: graphics card, CPU (`--device none`), then the old engine if it is still there. A start only counts when the model answers a short question correctly. After a failure or a crash on the card the session stays on the CPU. Setting "Ekran kartını kullan" (default on).
+- **Models:** "Hızlı" is now Qwen3.5-4B Q4_K_M and is suggested on every PC; "Kaliteli" stays Qwen3-8B, with an 8-bit cache on the graphics card. Qwen3.5-9B was too slow on 6 GB (4 tokens/s).
+- **Existing installs:** old files keep working; a notice offers "Güncelle". Old engine and model are deleted from `ai/` only after the new ones pass sha256 and have answered.
+- **Cards** use a JSON schema (4 of 8 replies of the new model were broken JSON without it, 0 of 12 with it). Source labels lost their "(1)" numbering, which the models copied into citations.
+- **Measured** (Ryzen 5 5600H, RTX 3060 Laptop 6 GB, app's summary prompt, about 1,600 tokens in, 200 out): old engine and 4B 6 tokens/s, first token 41 s (other programs were using half the CPU); new engine and new 4B 63–68 tokens/s, first token 0.7 s; 8B 11 tokens/s on the card.
+- **Checks:** cargo test 18, vitest 217, svelte-check 0, e2e-ai/exam/study/notes ok. The real Rust path was run in a scratch folder: upgrade, graphics card start, and CPU fallback with a stand-in engine that crashes.
+- **Next step:** owner opens the new build and presses "Güncelle". Then the CSP in `tauri.conf.json` (separate PR).
+- **Known problems:** old and new 4B were not compared fairly on a PC without a graphics card; integrated graphics are untested. The first start on a card compiles shaders (25–90 s here).
+
 ## 2026-12-04 (19) — Phase 3.10 done: library-wide search merged, dev server fixed
 - **Merged:** global search (fd67e58): migration 017 `page_text` (text + Turkish-folded copy, cascade delete; FTS5 not used because sql.js has none and FTS tokenizers cannot fold Turkish), `core/globalSearch.ts`, `core/searchIndex.ts`, background indexing one PDF at a time in idle time (`ui/globalSearch.svelte.ts`, paused on phones while reading), `pageTexts()` reads the index first (AI no longer re-extracts every session). Arama screen (`SearchView.svelte`, lazy): Enter in the top search or "her yerde ara" in Kütüphane; hits open the reader at the page with the match marked, highlights focus, notes open in Notlar.
 - **Migration order on main:** m016 fsrs, m017 page_text. A dev DB that ran the search branch alone is at version 16 = page_text; delete it.

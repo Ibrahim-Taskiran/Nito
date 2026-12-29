@@ -2,7 +2,7 @@
   import { Settings } from "@lucide/svelte";
   import { onMount, tick } from "svelte";
   import type { Hit } from "../../core/ai/bm25";
-  import { BUILTIN_MODELS, formatGb, modelName, type BuiltinModel } from "../../core/ai/builtin";
+  import { BUILTIN_MODELS, SUGGESTED_MODEL, formatGb, modelName, type BuiltinModel } from "../../core/ai/builtin";
     import Button from "../components/Button.svelte";
   import AiAnswer from "./AiAnswer.svelte";
   import AiCardsPanel from "./AiCardsPanel.svelte";
@@ -35,7 +35,7 @@
   const open = $derived(ai.status === "ready" || ai.status === "failed" || ai.status === "starting" || (ai.status === "installing" && settings));
 
   onMount(() => {
-    void ai.init().then(() => (choice = ai.installed.length ? ai.builtinModel : ai.suggested));
+    void ai.init().then(() => (choice = ai.installed.length ? ai.builtinModel : SUGGESTED_MODEL));
   });
 
 
@@ -82,7 +82,7 @@
         <input type="radio" name="ai-model" value={m.id} bind:group={choice} />
         <span class="ctext">
           <span><strong>{m.name}</strong> · {formatGb(size(m.id))}</span>
-          {#if m.id === ai.suggested}<span class="badge">Bu bilgisayar için önerilen</span>{/if}
+          {#if m.id === SUGGESTED_MODEL}<span class="badge">Önerilen</span>{/if}
           <span class="detail">{m.detail}. {m.ramGb} GB RAM ile rahat çalışır.</span>
         </span>
       </label>
@@ -213,7 +213,7 @@
     {/if}
     {#if ai.updateBytes != null}
       <p class="note update" role="status">
-        <span>Yapay zekânın yeni sürümü var: daha hızlı ve daha doğru yanıt verir.</span>
+        <span>Yapay zekânın yeni sürümü var: ekran kartında çok daha hızlı çalışır.</span>
         <Button disabled={!!ai.busy} onclick={update}>Güncelle ({ai.updateBytes ? formatGb(ai.updateBytes) : "30 MB"})</Button>
       </p>
     {/if}
